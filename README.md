@@ -2,7 +2,7 @@
 
 Ask a question about how UK financial firms must handle complaints, and get an answer that cites the exact FCA rule. If the rules it holds don't cover the question, it is designed to say so instead of guessing.
 
-A retrieval-augmented generation (RAG) project in Python, using Azure OpenAI models, Azure AI Search and FastAPI. Built with help from Claude Code.
+A retrieval-augmented generation (RAG) project in Python, using Azure OpenAI models, Azure AI Search and FastAPI.
 
 > **Q:** How long does a payment company have to answer a complaint?
 > **A:** 15 business days, or 35 in exceptional circumstances with a holding response first [DISP 1.6.2AR]. *(shortened)*
@@ -83,3 +83,5 @@ copy .env.example .env                                  (then fill it in)
 The rules come from the FCA Handbook API. © FCA. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). The rule text is not stored in this repository.
 
 This is a personal learning project. It is not connected to or endorsed by the FCA, and it is not legal or compliance advice.
+
+*Developed with AI coding assistance (Claude Code).*
