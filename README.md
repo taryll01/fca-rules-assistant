@@ -10,7 +10,7 @@ A retrieval-augmented generation (RAG) project in Python, using Azure OpenAI mod
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Prepare
         A[FCA Handbook API] --> B[129 rules, one chunk each] --> C[Embeddings] --> D[(Azure AI Search)]
     end
