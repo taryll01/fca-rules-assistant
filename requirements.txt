@@ -1,0 +1,5 @@
+openai
+python-dotenv
+requests
+truststore
+azure-search-documents

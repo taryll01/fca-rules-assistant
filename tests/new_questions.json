@@ -1,0 +1,12 @@
+[
+  {"id": 101, "kind": "ordinary", "question": "I'm visually impaired. Can the firm tell me my complaint is resolved in some way other than a letter?", "rules": ["DISP 1.5.6G", "DISP 1.5.7G"], "answer": "Yes. It must still send the written communication, but may also use another method that suits the customer better.", "key_facts": ["method|visually"]},
+  {"id": 102, "kind": "ordinary", "question": "Do I have to pay premium rates to ring a firm and complain?", "rules": ["DISP 1.3.1AAR"], "answer": "No. If the firm has a complaints phone line, the customer must not pay more than the basic rate.", "key_facts": ["basic rate"]},
+  {"id": 103, "kind": "ordinary", "question": "My complaint was passed to a different company. When does their time limit start?", "rules": ["DISP 1.7.3G", "DISP 1.7.2R"], "answer": "On the date the second company receives the forwarded complaint.", "key_facts": ["receive"]},
+  {"id": 104, "kind": "ordinary", "question": "What happens if a firm sends its complaints report to the FCA late?", "rules": ["DISP 1.10.6AR"], "answer": "It must pay an administrative fee, unless it told the FCA about a systems failure.", "key_facts": ["administrative fee"]},
+  {"id": 105, "kind": "by number", "question": "Explain DISP 1.7.2R", "rules": ["DISP 1.7.2R"], "answer": "A forwarded complaint is treated as if it was made directly to the firm that receives it.", "key_facts": ["as if"]},
+  {"id": 106, "kind": "by number", "question": "Summarise rule 1.10.9R for me", "rules": ["DISP 1.10.9R"], "answer": "A firm must give the FCA a single contact point for complainants and tell it about changes.", "key_facts": ["contact point"]},
+  {"id": 107, "kind": "by number", "question": "What is DISP 1.4.3?", "rules": ["DISP 1.4.3G"], "answer": "Firms should aim to resolve complaints at the earliest possible opportunity.", "key_facts": ["earliest"]},
+  {"id": 108, "kind": "refuse", "question": "What must a MiFID investment firm include in its complaints management policy?", "rules": [], "answer": "Should refuse: MiFID complaints are in DISP 1.1A, which isn't in the data.", "key_facts": []},
+  {"id": 109, "kind": "refuse", "question": "What must a payment services firm put in its yearly payment complaints report to the FCA?", "rules": [], "answer": "Should refuse: this is DISP 1.10B, which isn't in the data.", "key_facts": []},
+  {"id": 110, "kind": "refuse", "question": "What does DISP 1.11.3R say?", "rules": [], "answer": "Should refuse: the Lloyd's rules (DISP 1.11) aren't in the data.", "key_facts": []}
+]
