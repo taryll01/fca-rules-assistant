@@ -1,6 +1,8 @@
 import json
 import re
+import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from openai import RateLimitError
 from answer import answer
 
@@ -39,14 +41,18 @@ def summarise(results, mode):
 
 
 if __name__ == "__main__":
-    with open("tests/questions.json", encoding="utf-8") as file:
-        questions = json.load(file)
-
+    # "python evaluate.py" tests the best search. Name others to compare: "python evaluate.py keyword vector"
+    modes = sys.argv[1:] or ["best"]
     results = []
-    for mode in ("keyword", "vector", "hybrid"):
-        for question in questions:
-            results.append(score(question, mode))
-        summarise(results, mode)
+    for name in ("questions", "new_questions"):
+        with open(f"tests/{name}.json", encoding="utf-8") as file:
+            questions = json.load(file)
+        print(f"\n=== {name}.json")
+        for mode in modes:
+            with ThreadPoolExecutor(4) as pool:  # four questions at a time
+                scores = list(pool.map(lambda question: score(question, mode), questions))
+            summarise(scores, mode)
+            results += scores
 
     with open("data/results.json", "w", encoding="utf-8") as file:
         json.dump(results, file, indent=2, ensure_ascii=False)
