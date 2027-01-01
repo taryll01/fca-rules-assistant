@@ -1,6 +1,7 @@
 """Check the voice assistant on 10 questions: wrong words, right answers and response time.
 
   python voice_test.py computer    read out by Azure voices, half with added noise
+  python voice_test.py harder      more computer voices: fast, on the phone, or with people talking behind them
   python voice_test.py person      your own recordings, made with: python -m streamlit run record.py
 """
 import io
@@ -28,7 +29,7 @@ VOICES = {"en": ["en-GB-RyanNeural", "en-IN-NeerjaNeural", "en-GB-LibbyNeural", 
 
 def words(text):
     """Compare what was said, not how it is written: ignore punctuation, and treat "eight" and "8" as the same."""
-    return re.sub(r"[?!,;:।'\"()-]|\.(?!\d)", " ", voice.with_digits(text).lower()).split()
+    return re.sub(r"[?!,;:।'\"()-]|\.(?!\d)", " ", voice.with_digits(text).lower()).replace("um ", "").split()
 
 
 def word_errors(said, heard):
@@ -42,25 +43,51 @@ def word_errors(said, heard):
     return row[-1]
 
 
+def read_out(text, name, rate="0%"):
+    """A computer voice reading the text, as numbers."""
+    language = "-".join(name.split("-")[:2])
+    reply = voice.post(f"https://{voice.os.environ['SPEECH_REGION'].strip()}.tts.speech.microsoft.com/"
+                       "cognitiveservices/v1",
+                       headers={"Content-Type": "application/ssml+xml", "User-Agent": "fca-assistant",
+                                "X-Microsoft-OutputFormat": "riff-16khz-16bit-mono-pcm"},
+                       data=f"<speak version='1.0' xml:lang='{language}'><voice name='{name}'><prosody rate='{rate}'>"
+                            f"{text}</prosody></voice></speak>".encode())
+    reply.raise_for_status()
+    with wave.open(io.BytesIO(reply.content)) as file:
+        return np.frombuffer(file.readframes(file.getnframes()), dtype=np.int16).astype(float)
+
+
+def add_behind(sound, other, gap):
+    """Mix another sound in, this many decibels quieter than the speaker."""
+    other = np.resize(other, len(sound))
+    return sound + other * np.sqrt((sound ** 2).mean() / (other ** 2).mean()) * 10 ** (-gap / 20)
+
+
+def over_the_phone(sound):
+    """Keep only the pitches an old phone line carries (300 to 3,400 Hz), and add a little hiss."""
+    parts, pitches = np.fft.rfft(sound), np.fft.rfftfreq(len(sound), 1 / 16000)
+    parts[(pitches < 300) | (pitches > 3400)] = 0
+    sound = np.fft.irfft(parts, len(sound))
+    return add_behind(sound, np.random.default_rng(0).normal(0, 1, len(sound)), 20)
+
+
 def computer_recording(item, number):
-    """Read the question out with a voice, as the page would record it. Odd ones get noise, 15 dB below the voice."""
+    """Make a recording as the page would. The first set has noise behind odd ones. The harder set says what to do."""
     path = HERE / f"data/computer_voice/{item['id']}.wav"
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        language = voice.LANGUAGES[item["language"]]["speech"]
-        name = VOICES[item["language"]][number % len(VOICES[item["language"]])]
-        reply = voice.post(f"https://{voice.os.environ['SPEECH_REGION'].strip()}.tts.speech.microsoft.com/"
-                           "cognitiveservices/v1",
-                           headers={"Content-Type": "application/ssml+xml", "User-Agent": "fca-assistant",
-                                    "X-Microsoft-OutputFormat": "riff-16khz-16bit-mono-pcm"},
-                           data=f"<speak version='1.0' xml:lang='{language}'><voice name='{name}'>{item['question']}"
-                                "</voice></speak>".encode())
-        reply.raise_for_status()
-        with wave.open(io.BytesIO(reply.content)) as file:
-            sound = np.frombuffer(file.readframes(file.getnframes()), dtype=np.int16).astype(float)
-        if number % 2:
-            noise = np.random.default_rng(number).normal(0, 1, len(sound))
-            sound += noise * np.sqrt((sound ** 2).mean()) * 10 ** (-15 / 20)
+        name = item.get("voice") or VOICES[item["language"]][number % len(VOICES[item["language"]])]
+        kind = item.get("sound", "noise" if number % 2 else "clean")
+        sound = read_out(item["question"], name, "+30%" if kind == "fast" else "0%")
+        if kind == "noise":
+            sound = add_behind(sound, np.random.default_rng(number).normal(0, 1, len(sound)), 15)
+        elif kind == "voices":  # two other people talking nearby
+            others = [read_out("I told him the parcel would be here on Tuesday, but nobody rang, so we went to the shop "
+                               "instead and had some lunch.", other) for other in ("en-GB-RyanNeural", "en-GB-MiaNeural")]
+            length = min(map(len, others))
+            sound = add_behind(sound, others[0][:length] + others[1][:length], 10)
+        elif kind == "phone":
+            sound = over_the_phone(sound)
         with wave.open(str(path), "wb") as file:
             file.setnchannels(1), file.setsampwidth(2), file.setframerate(16000)
             file.writeframes(np.clip(sound, -32768, 32767).astype(np.int16).tobytes())
@@ -68,7 +95,8 @@ def computer_recording(item, number):
 
 
 def main(source):
-    items = json.loads((HERE / "tests/spoken_questions.json").read_text(encoding="utf-8"))
+    name = "spoken_harder" if source == "harder" else "spoken_questions"
+    items = json.loads((HERE / f"tests/{name}.json").read_text(encoding="utf-8"))
     token = jwt.encode({"sub": "amy", "exp": int(time.time()) + 3600}, secret(), algorithm="HS256")
     rows = []
     for number, item in enumerate(items):  # one at a time, so the timings are fair

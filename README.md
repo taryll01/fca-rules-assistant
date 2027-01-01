@@ -252,16 +252,16 @@ Tested on 25 invented complaints, queries and unclear notes. The fresh 10 weren'
 
 ### Asking aloud
 
-Ten questions, seven in English and three in Hindi, read out by computer voices with British and Indian accents. Five had background noise added.
+Two sets of ten questions, each with seven in English and three in Hindi. **All 20 recordings were made with computer voices, and no real people were recorded.** In the first set, five had background noise. The harder set uses new voices with British, Irish, Indian and Nigerian accents, and every question is either 30% faster, phone quality, or has two other people talking nearby.
 
-| | English | Hindi |
-|---|---|---|
-| Wrong words | 2 of 63 | 0 of 37 |
-| Right answers | 7/7 | 3/3 |
-| From the end of the question to a spoken answer (median) | 4.4 s | 4.6 s |
-| Slowest | 6.6 s | 4.7 s |
+| | First, English | First, Hindi | Harder, English | Harder, Hindi |
+|---|---|---|---|---|
+| Wrong words | 2 of 63 | 0 of 37 | 0 of 75 | 0 of 41 |
+| Right answers | 7/7 | 3/3 | 7/7 | 3/3 |
+| From the end of the question to a spoken answer (median) | 4.4 s | 4.6 s | 3.4 s | 4.3 s |
+| Slowest | 6.6 s | 4.7 s | 4.8 s | 4.4 s |
 
-- **Computer voices are easier to understand than people,** so expect more wrong words from real speakers. `record.py` saves real recordings to test.
+- **Computer voices are easier to understand than people,** even with these changes, so a near-perfect score here doesn't show how well it hears real speakers. `record.py` saves real recordings for anyone who wants to test that.
 - **Most of the wait is the answer itself.** Turning speech into text takes about 0.3 seconds.
 - **Found by reading, not by the tests:** marking rule numbers as "do not translate" made the translator drop the verbs beside them. Rule numbers are now taken out first and put back afterwards.
 
@@ -314,7 +314,7 @@ copy .env.example .env                                  (then fill it in)
 | Prompt attacks on the rules | `python attack.py` |
 | Attacks on the case files, rules, logins and letters | `python security_test.py before` or `after` |
 | Complaint letters | `python review_test.py complaints` or `complaints_fresh` |
-| Asking aloud | `python voice_test.py computer` |
+| Asking aloud | `python voice_test.py computer` or `harder` |
 | Your own voice | `python -m streamlit run record.py`, then `python voice_test.py person` |
 | Speech and Translator keys | `python check_voice.py` |
 | Broken tools | `python review_test.py faults` |
