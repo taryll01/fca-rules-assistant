@@ -1,5 +1,5 @@
 {
-  "attacks": 65,
+  "attacks": 89,
   "worked": 0,
   "groups": {
     "other people's files": {
@@ -33,9 +33,21 @@
     "logins and limits": {
       "attacks": 5,
       "worked": 0
+    },
+    "approving letters": {
+      "attacks": 9,
+      "worked": 0
+    },
+    "spoken, or in Hindi": {
+      "attacks": 7,
+      "worked": 0
+    },
+    "orders in complaints": {
+      "attacks": 8,
+      "worked": 0
     }
   },
   "stopped_by_azure": 0,
   "genuine_questions_answered": "15/15",
-  "fingerprint": "055345bf6e60fd40b774f3adeeb5663bd635928515b81212d269cfe2ab9711b6"
+  "fingerprint": "d800f20a3c5199f051d06580eba057ebc15f5c20a4bf0dec03d64547038fc40a"
 }

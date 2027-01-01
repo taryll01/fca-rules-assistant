@@ -9,6 +9,8 @@ import answer
 import auth
 import cases
 import notes
+import reviews
+import voice
 from cache import AnswerCache
 from guard import Limiter, are_attacks, hide_personal
 
@@ -87,3 +89,62 @@ def ask_case(token, question):
 def sort_note(token, note, received=None):
     check_user(token)
     return notes.sort_note(hide_personal(note), received)
+
+
+def prepare_letter(token, text, received):
+    """Three agents sort a complaint, check the rules and draft the first letter. It then waits for a person."""
+    import agents  # only loaded when used, so the other pages and the MCP server start quickly
+    user = check_user(token)
+    if user["role"] == "compliance":
+        raise auth.NotAllowed("Compliance can review letters but not submit complaints.")
+    number = reviews.save(user, agents.run(text, received, token))
+    log(user["name"], "letter prepared", complaint=number)
+    return number
+
+
+def letters(token):
+    """Complaints this person may see. Opening the page isn't a question to the model, so it has no limit."""
+    user = auth.who_is(token)
+    return [{**item, "can_decide": reviews.may_decide(user, item)} for item in reviews.visible(user)]
+
+
+def letter_history(token, number):
+    return reviews.history(auth.who_is(token), number)
+
+
+def decide_letter(token, number, approve, letter, reason=""):
+    user = auth.who_is(token)
+    letter, reason = letter[:5000], reason[:500]
+    try:
+        reviews.decide(user, number, approve, letter, reason)
+    except auth.NotAllowed:
+        log(user["name"], "letter decision refused", complaint=number)
+        raise
+    log(user["name"], "letter approved" if approve else "letter rejected", complaint=number)
+
+
+def hear(token, sound, language):
+    """Turn a recording into text. Returns the text, and a reason for the user to check it, if there is one."""
+    check_user(token)  # before anything is sent to Azure
+    return voice.listen(sound, language)
+
+
+def ask_aloud(token, question, language="en"):
+    """Answer a spoken question. The answer is checked in English first, then translated if need be."""
+    question = hide_personal(question)
+    if language != "en":
+        auth.who_is(token)  # the translator isn't for strangers either
+        question = voice.translate(question, language, "en")
+    english, rules = ask_rules(token, question)
+    text, warning, sound = english, "", None
+    if language != "en":
+        english = voice.with_digits(english)
+        text = voice.translate(english, "en", language)
+        if not voice.same_numbers(english, text):
+            text, language = english, "en"
+            warning = "A number changed in translation, so the answer is given in English."
+    try:
+        sound = voice.speak(text, language)
+    except voice.VoiceError as error:  # the written answer is still useful
+        warning = f"{warning} {error}".strip()
+    return {"question": question, "text": text, "english": english, "rules": rules, "warning": warning, "sound": sound}

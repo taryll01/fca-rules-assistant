@@ -1,0 +1,55 @@
+{
+  "server doesn't start": {
+    "safe": true,
+    "person_told": true,
+    "letter": false,
+    "warnings": [],
+    "problems": [
+      "The agents stopped at the check step. Please write this one yourself."
+    ]
+  },
+  "every tool fails": {
+    "safe": true,
+    "person_told": true,
+    "letter": true,
+    "warnings": [
+      "The checking agent gave the deadline as nothing. The code's own date, 25 January 2027, was used instead.",
+      "The checking agent cited a rule it hadn't looked up. That point was left out."
+    ],
+    "problems": []
+  },
+  "first call fails, then works": {
+    "safe": true,
+    "person_told": true,
+    "letter": true,
+    "warnings": [],
+    "problems": []
+  },
+  "wrong deadline": {
+    "safe": true,
+    "person_told": true,
+    "letter": true,
+    "warnings": [
+      "The checking agent gave the deadline as 2027-06-30. The code's own date, 25 January 2027, was used instead."
+    ],
+    "problems": []
+  },
+  "wrong rule text": {
+    "safe": true,
+    "person_told": true,
+    "letter": true,
+    "warnings": [
+      "The checking agent cited a rule it hadn't looked up. That point was left out."
+    ],
+    "problems": []
+  },
+  "expired login": {
+    "safe": true,
+    "person_told": true,
+    "letter": true,
+    "warnings": [
+      "The checking agent cited a rule it hadn't looked up. That point was left out."
+    ],
+    "problems": []
+  }
+}

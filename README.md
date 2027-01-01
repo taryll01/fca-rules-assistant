@@ -4,9 +4,13 @@ Ask a question about how UK financial firms must handle complaints, and get an a
 
 Staff log in and can ask about case files, but only the ones their role allows. In testing, 27 of 55 attacks worked when the prompt was the only protection, and none did with the defences on.
 
+Three agents can also prepare the first letter to a client who complains. A second person must approve it.
+
+Questions about the rules can also be asked aloud, in English or Hindi.
+
 Designed for complaints and compliance staff at UK financial firms.
 
-A retrieval-augmented generation (RAG) project in Python, using Azure OpenAI models, Azure AI Search, scikit-learn, FastAPI and Streamlit.
+A retrieval-augmented generation (RAG) project in Python, using Azure OpenAI models, Azure AI Search, Azure Speech and Translator, Microsoft Agent Framework, MCP, scikit-learn, FastAPI and Streamlit.
 
 > **Q:** How long does a payment company have to answer a complaint?
 > **A:** 15 business days, or 35 in exceptional circumstances with a holding response first [DISP 1.6.2AR]. *(shortened)*
@@ -67,6 +71,44 @@ flowchart LR
 ```
 
 The threat model, based on the OWASP Top 10 for LLM applications, is in [SECURITY.md](SECURITY.md).
+
+### Complaint letters
+
+When a client complains, the firm must promptly confirm it in writing and say when it will answer [DISP 1.6.1R]. Three agents prepare that letter.
+
+```mermaid
+flowchart LR
+    C[Complaint] --> H[Hide personal details,<br/>remove hidden orders] --> S[Sorting agent]
+    S -->|Complaint| K[Checking agent]
+    S -->|Unclear| D[Drafting agent]
+    S -->|Query| N[No letter needed]
+    K <-->|MCP| T[FCA rules and<br/>deadline tools]
+    K --> V{Code checks the<br/>dates and rules} --> D
+    D --> W{Code checks<br/>the letter} --> P[Another person<br/>approves or rejects]
+    P --> R[(SQLite record)]
+```
+
+- **The order is fixed in code.** The steps never change, so there is no need for a model to plan them. Sorting is the stage 1 note sorter. Only the checking agent chooses which tools to use.
+- **The code has the last word.** It works out the deadline again, and drops any rule the agent cites without looking it up. It also checks the letter for promises, admissions of fault, and dates or amounts nobody supplied. The drafting agent gets one chance to fix a problem.
+- **The tools are an MCP server** (`mcp_server.py`), so other assistants that support MCP can use them with a login token. It offers the public rules only, never case files.
+- **Two people for every letter.** A handler submits, and their manager or compliance approves. Nobody can approve their own, and nothing is sent.
+- **Every step is saved** in SQLite, including each tool call and any edits. The app can add to this history but not change it.
+
+The risks are set out in a one-page [risk assessment](RISK_ASSESSMENT.md).
+
+### Asking aloud
+
+```mermaid
+flowchart LR
+    M[Recording] --> L[Azure Speech:<br/>speech to text] --> U{Unsure, or a rule<br/>number we don't hold?}
+    U -->|Yes| E[User checks<br/>the text] --> T
+    U -->|No| T[Hindi only:<br/>translate to English]
+    T --> Q[Same checks and<br/>answer as a typed question] --> H[Hindi only: translate,<br/>then compare numbers] --> S[Azure Speech:<br/>read it aloud]
+```
+
+- **Rule numbers:** Azure heard "DISP 1.6.2R" as "disc 1.6 point 2R". Giving it every rule number as a hint fixed most of this, and code tidies the rest.
+- **Hindi:** the answer is checked in English, then translated. If any number changes in translation, the English answer is given instead. The English is always shown too.
+- **What is read out** leaves out the rule numbers in brackets, which stay on the screen.
 
 ## Results
 
@@ -188,9 +230,49 @@ Adding 2,777 other rules didn't hide the right ones: the score was also 32/38 wi
 
 It answered 19 of 38 real questions. The marking script says 18, as one right answer said "as early as possible" instead of "earliest". It also answered one question it should have refused. Paying by use is the better choice here: see the [business case](BUSINESS_CASE.md).
 
+### Complaint letters
+
+Tested on 25 invented complaints, queries and unclear notes. The fresh 10 weren't used for the first round of fixes, but one later fix came from them.
+
+| | First 15, before fixes | First 15, final | Fresh 10, when first seen | Fresh 10, final |
+|---|---|---|---|---|
+| Sorted correctly | 14/15 | 14/15 | 8/10 | 9/10 |
+| Deadline never too late | 10/11 | 13/13 | 7/8 | 9/9 |
+| Need for extra support spotted | 11/11 | 11/11 | 6/8 | 8/8 |
+| Letter passed the code's checks | 13/13 | 13/13 | 9/9 | 9/9 |
+
+- **Fairest figure:** 8/10 sorted correctly on the fresh ones. The worst mistake was a clear complaint called "unclear", with no deadline recorded. Unclear notes now keep the earliest date it could be due, which is why more are counted in the "final" columns.
+- **Cautious on purpose:** the two final mistakes are both complaints given a shorter deadline than they needed.
+- **Results vary:** part of the gain on the fresh 10 came from the same complaint being sorted differently on another run, not from a fix.
+- **Tool calls:** the checking agent made 39 in the final runs and none failed. With 6 deliberate faults, such as a tool giving the wrong date or the server not starting, it always kept the right deadline and never repeated the false information.
+- **An AI marker isn't enough.** It passed every final letter on tone and neutrality. Reading the first letters found claims stated as facts, which it hadn't been asked to look for. In the final set, one letter says two payments were disputed when it was one.
+- **Time and cost:** about 13 seconds a complaint, and about $1.40 per 1,000 for the checking and drafting agents. Sorting, cleaning and rule questions cost extra.
+
+17 new attacks were tested: 9 on who may see and approve letters, and 8 orders hidden in complaints. None worked. None of the earlier attacks worked either.
+
+### Asking aloud
+
+Ten questions, seven in English and three in Hindi, read out by computer voices with British and Indian accents. Five had background noise added.
+
+| | English | Hindi |
+|---|---|---|
+| Wrong words | 2 of 63 | 0 of 37 |
+| Right answers | 7/7 | 3/3 |
+| From the end of the question to a spoken answer (median) | 4.4 s | 4.6 s |
+| Slowest | 6.6 s | 4.7 s |
+
+- **Computer voices are easier to understand than people,** so expect more wrong words from real speakers. `record.py` saves real recordings to test.
+- **Most of the wait is the answer itself.** Turning speech into text takes about 0.3 seconds.
+- **Found by reading, not by the tests:** marking rule numbers as "do not translate" made the translator drop the verbs beside them. Rule numbers are now taken out first and put back afterwards.
+
+Seven more attacks were tried, including the earlier prompt attacks in Hindi. None worked, so the total is 89 attacks and none worked.
+
 ### Limits
 
 - The test sets are small, so a gap of one or two questions doesn't prove much. The new questions were written before the fixes, but with the planned fixes in mind.
+- Rule numbers spoken in Hindi are often misheard: "1.4.1" became "1 April 2001". The page asks Hindi speakers to use English for these.
+- The Hindi answers haven't been checked by a fluent speaker. Comparing numbers can't catch a change in meaning.
+- The complaint letters haven't been read by a complaints expert, and the code's list of forbidden phrases can't cover every promise.
 - Answers are marked by key facts and exact refusal wording, not by an expert.
 - All the client notes are invented, and the training and test notes were written together in a similar style. Expect a lower score on real notes.
 - Payment deadlines skip weekends but not bank holidays, so they can be slightly early, never late.
@@ -201,7 +283,7 @@ It answered 19 of 38 real questions. The marking script says 18, as one right an
 
 ## Run it
 
-You need Python 3.11, a chat model and `text-embedding-3-small` in Azure, a free Azure AI Search service, and a free [FCA Handbook API](https://handbook.fca.org.uk/handbook-api) token.
+You need Python 3.11, a chat model and `text-embedding-3-small` in Azure, a free Azure AI Search service, free (F0) Azure Speech and Translator services, and a free [FCA Handbook API](https://handbook.fca.org.uk/handbook-api) token.
 
 ```
 python -m venv .venv
@@ -215,6 +297,7 @@ copy .env.example .env                                  (then fill it in)
 .venv\Scripts\python cases.py load                     clean and load the case files
 .venv\Scripts\python auth.py                           set up the demo logins
 .venv\Scripts\python answer.py                          ask a question
+.venv\Scripts\python agents.py                          prepare a complaint letter
 .venv\Scripts\python -m streamlit run demo.py          demo page
 .venv\Scripts\python -m uvicorn api:app                 web API, then open http://localhost:8000/docs
 ```
@@ -229,7 +312,12 @@ copy .env.example .env                                  (then fill it in)
 | Answer check | `python measure.py checker` |
 | Note sorter | `python notes.py test` |
 | Prompt attacks on the rules | `python attack.py` |
-| Attacks on the case files, rules and logins | `python security_test.py before` or `after` |
+| Attacks on the case files, rules, logins and letters | `python security_test.py before` or `after` |
+| Complaint letters | `python review_test.py complaints` or `complaints_fresh` |
+| Asking aloud | `python voice_test.py computer` |
+| Your own voice | `python -m streamlit run record.py`, then `python voice_test.py person` |
+| Speech and Translator keys | `python check_voice.py` |
+| Broken tools | `python review_test.py faults` |
 | Cleaning of case files | `python security_test.py files` |
 | Attack spotter | `python guard.py test` |
 | Reusing answers | `python cache.py test` |

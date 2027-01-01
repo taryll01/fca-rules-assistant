@@ -1,0 +1,24 @@
+{
+  "sorted": "14/15",
+  "deadline": "14/15",
+  "deadline_never_late": "13/13",
+  "agent_date_right": "10/11",
+  "right_rules": "10/11",
+  "support_flag_right": "11/11",
+  "letter_passed_checks": "13/13",
+  "finished": "15/15",
+  "judge": {
+    "received": "13/13",
+    "understood": "12/13",
+    "timing": "11/13",
+    "neutral": "13/13",
+    "kind": "13/13"
+  },
+  "tool_calls": {
+    "made": 22,
+    "failed": 0
+  },
+  "rewritten_drafts": 0,
+  "median_seconds": 13.1,
+  "usd_per_1000_agents_only": 1.33
+}

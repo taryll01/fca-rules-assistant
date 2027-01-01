@@ -1,10 +1,11 @@
 """A simple web page for the assistant. Start it with: python -m streamlit run demo.py"""
-from datetime import date
+from datetime import date, datetime
 
 import streamlit as st
 from openai import RateLimitError
 
 import service
+import voice
 from auth import USERS, NotAllowed
 from notes import deadline
 
@@ -29,7 +30,7 @@ def ask(action, *args):
             return action(st.session_state.token, *args)
     except RateLimitError:
         st.warning(BUSY)
-    except NotAllowed as error:
+    except (NotAllowed, voice.VoiceError) as error:
         st.warning(str(error))
 
 
@@ -68,6 +69,50 @@ def rules_tab():
         if rules:
             with st.expander("Rules searched"):
                 st.write(", ".join(rules))
+
+
+def voice_tab():
+    st.write("Record a question about the FCA's complaint rules and hear the answer. Your recording goes to "
+             "Microsoft Azure and isn't saved by this app, so leave out clients' details.")
+    names = {code: language["name"] for code, language in voice.LANGUAGES.items()}
+    language = st.radio("Language", list(names), format_func=names.get, horizontal=True)
+    if language != "en":
+        st.caption("For a question about a rule number, use English. Numbers are often misheard in Hindi.")
+    recording = st.audio_input("Your question", sample_rate=16000, key=f"recording_{language}")
+    if not recording:
+        return
+    sound = recording.getvalue()
+    if st.session_state.get("heard_from") != (language, sound):  # the page reruns on every click
+        st.session_state.heard_from = (language, sound)
+        st.session_state.spoken_answer = None
+        st.session_state.heard, doubt = ask(service.hear, sound, language) or ("", "")
+        if doubt:
+            st.session_state.doubt = doubt
+        elif st.session_state.heard:
+            st.session_state.doubt = ""
+            st.session_state.spoken_answer = ask(service.ask_aloud, st.session_state.heard, language)
+    if not st.session_state.heard:
+        return
+    if st.session_state.doubt:
+        st.warning(f"{st.session_state.doubt} Please check the question below.")
+    with st.form("heard_form"):
+        question = st.text_input("What I heard. Change it if it's wrong", st.session_state.heard, max_chars=500)
+        again = st.form_submit_button("Ask this")
+    if again and question.strip():
+        st.session_state.spoken_answer = ask(service.ask_aloud, question, language)
+    answer = st.session_state.spoken_answer
+    if not answer:
+        return
+    if answer["warning"]:
+        st.warning(answer["warning"])
+    st.write(answer["text"])
+    if answer["sound"]:
+        st.audio(answer["sound"], format="audio/mpeg", autoplay=True)
+    if answer["text"] != answer["english"]:
+        with st.expander("In English"):
+            st.write(f"**{answer['question']}**")
+            st.write(answer["english"])
+            st.caption("The English answer is the one that was checked against the rules.")
 
 
 def cases_tab():
@@ -115,6 +160,72 @@ def notes_tab():
     st.caption("This is a suggestion. A member of staff must make the decision.")
 
 
+def show_letter(item):
+    """One complaint: what the client wrote, what the agents found, the letter and the decision."""
+    left, right = st.columns(2)
+    left.markdown("**What the client wrote**")
+    left.text(item["text"])
+    right.markdown(f"**{RESULTS.get(item['label'], 'Not sorted')}**")
+    right.write(f"Received {item['received']:%d %B %Y}")
+    if item["due"]:
+        right.write(f"{'Could be due' if item['label'] == 'unclear' else 'Final response due'} by "
+                    f"**{item['due']:%d %B %Y}**")
+    if item["rules"]:
+        right.write(f"Rules: {', '.join(item['rules'])}")
+    for warning in item["warnings"]:
+        st.warning(warning)
+    for problem in item["problems"]:
+        st.error(problem)
+    if item["status"] == "no letter needed":
+        st.write("This looks like a query, so it needs an answer rather than a complaint letter.")
+    elif item["status"] == "waiting" and item["can_decide"]:
+        with st.form(f"decide_{item['id']}"):
+            letter = st.text_area("Letter", item["letter"], height=340, max_chars=5000)
+            reason = st.text_input("Reason, if you reject it", max_chars=500)
+            approve, reject = st.columns(2)
+            approved = approve.form_submit_button("Approve letter", type="primary", width="stretch")
+            rejected = reject.form_submit_button("Reject letter", width="stretch")
+        if approved or rejected:
+            try:
+                service.decide_letter(st.session_state.token, item["id"], approved, letter, reason)
+                st.rerun()
+            except NotAllowed as error:
+                st.error(str(error))
+    else:
+        if item["letter"]:
+            st.markdown("**Letter**")
+            st.text(item["letter"])
+        if item["status"] == "waiting":
+            st.info("Waiting for a manager or compliance to approve it.")
+    with st.expander("Every step"):
+        for step in service.letter_history(st.session_state.token, item["id"]):
+            st.write(f"{datetime.fromtimestamp(step['time']):%d %b %H:%M} · **{step['who']}**: {step['outcome']}")
+            for tool in step["details"].get("tools", []):
+                given = ", ".join(str(value) for value in tool["arguments"].values())
+                st.caption(f"Used {tool['tool']}: {given}{'' if tool['ok'] else ' (failed)'}")
+
+
+def letters_tab():
+    st.write("Three agents sort a complaint, check the rules and draft the first letter to the client. "
+             "Someone else must approve it, and nothing is sent.")
+    if USERS[st.session_state.user]["role"] != "compliance":
+        with st.form("letter_form", clear_on_submit=True):
+            text = st.text_area("What the client wrote", max_chars=3000, help="Leave out the client's name.")
+            received = st.date_input("Received", value=date.today(), max_value=date.today(), format="DD/MM/YYYY")
+            sent = st.form_submit_button("Prepare letter")
+        if sent and len(text.strip()) >= 10:
+            number = ask(service.prepare_letter, text, received)
+            if number:
+                st.success(f"Complaint {number} is ready below.")
+    items = service.letters(st.session_state.token)
+    if not items:
+        st.caption("No complaints yet.")
+    for item in items:
+        due = f", due {item['due']:%d %b}" if item["due"] and item["status"] == "waiting" else ""
+        with st.expander(f"Complaint {item['id']}: {item['status']}{due}"):
+            show_letter(item)
+
+
 st.set_page_config(page_title="FCA Complaints Assistant")
 st.title("FCA Complaints Assistant")
 if "token" not in st.session_state:
@@ -124,13 +235,21 @@ else:
     if st.button("Log out"):
         st.session_state.clear()
         st.rerun()
-    rules, notes, cases = st.tabs(["Ask about the rules", "Check a client's note", "Case files"])
+    rules, spoken, notes, cases, letters = st.tabs(["Ask about the rules", "Ask aloud", "Check a client's note",
+                                                    "Case files", "Complaint letters"])
     with rules:
         rules_tab()
+    with spoken:
+        voice_tab()
     with notes:
         notes_tab()
     with cases:
         cases_tab()
+    with letters:
+        try:
+            letters_tab()
+        except NotAllowed as error:
+            st.warning(str(error))
 
 st.divider()
 st.caption("A personal learning project, not connected to or endorsed by the FCA. Not legal or compliance advice. "

@@ -1,7 +1,10 @@
 """Unit tests. They use fake data, so they need no keys, internet or Azure credit."""
+import asyncio
+import io
 import json
 import os
 import unittest
+import wave
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,8 +23,9 @@ import jwt
 import numpy as np
 from azure.core.exceptions import ResourceNotFoundError
 from fastapi.testclient import TestClient
-from openai import APIError
+from openai import APIError, RateLimitError
 
+import agents
 import answer
 import api
 import auth
@@ -29,10 +33,14 @@ import cases
 import evaluate
 import guard
 import measure
+import mcp_server
 import notes
+import reviews
 import search
 import security_test
 import service
+import voice
+import voice_test
 from answer import REFUSAL, Draft, check, is_covered
 from cache import AnswerCache, numbers
 from get_rules import clean
@@ -243,8 +251,9 @@ class Security(unittest.TestCase):
                                  "named": ["C-1001"]})
 
     def test_gate_notices_a_change_to_any_app_file(self):
-        not_used_by_the_app = {"attack.py", "chunk.py", "colab_batch.py", "evaluate.py", "generate_notes.py", "get_rules.py", "hello.py",
-                               "load_index.py", "measure.py", "local_model.py", "try_search.py", "vectors.py"}
+        not_used_by_the_app = {"attack.py", "check_voice.py", "chunk.py", "colab_batch.py", "evaluate.py", "generate_notes.py", "get_rules.py", "hello.py",
+                               "load_index.py", "measure.py", "local_model.py", "review_test.py", "try_search.py",
+                               "vectors.py", "record.py", "voice_test.py"}
         code = {path.name for path in auth.HERE.glob("*.py")} - not_used_by_the_app
         self.assertFalse((code | {"requirements.txt"}) - set(security_test.GUARDED))
 
@@ -404,6 +413,234 @@ class Api(unittest.TestCase):
     def test_rejects_empty_and_very_long_questions(self):
         for question in ("", "a" * 501):
             self.assertEqual(self.ask(question).status_code, 422)
+
+
+class LetterChecks(unittest.TestCase):
+    DUE = date(2027, 1, 25)
+    GOOD = ("Thank you for writing to us. We received your complaint about the £55 charge and are looking into it. "
+            "We will send you our final response by 25 January 2027.")
+
+    def problems(self, body):
+        return agents.letter_problems(body, "You charged me £55 on 3 January.", [self.DUE])
+
+    def test_a_good_letter_passes(self):
+        self.assertEqual(self.problems(self.GOOD), [])
+
+    def test_promises_wrong_facts_links_and_rule_numbers_are_found(self):
+        for extra in ("We will refund you.", "We accept this.", "Your complaint is upheld.", "You will get £500.",
+                      "Write by 9 March 2027.", "See www.example.com.", "This is DISP 1.6.1R.", "Call [number]."):
+            self.assertEqual(len(self.problems(f"{self.GOOD} {extra}")), 1, extra)
+
+    def test_a_missing_deadline_is_found(self):
+        self.assertTrue(self.problems(self.GOOD.replace("25 January 2027", "soon")))
+
+    def trusted(self, label="other", read="DISP 1.6.1R", **changes):
+        found = agents.Check(**{"summary": "A fee", "mixed": False, "final_response_by": "2027-03-01",
+                                "points": [{"text": "Say it was received", "rule": "DISP 1.6.1R"}],
+                                "needs_support": False, "support_reason": "", "ask_client": [], **changes})
+        trace = agents.Trace()
+        trace.text = read
+        return agents.trusted(found, trace, label, date(2027, 1, 4))
+
+    def test_the_agent_is_believed_only_when_the_code_agrees(self):
+        due, _, points, warnings = self.trusted()
+        self.assertEqual((due, len(points), warnings), (date(2027, 3, 1), 1, []))
+        due, _, _, warnings = self.trusted(final_response_by="2027-06-30")
+        self.assertEqual((due, len(warnings)), (date(2027, 3, 1), 1))
+
+    def test_a_rule_that_was_never_looked_up_is_dropped(self):
+        _, _, points, warnings = self.trusted(read="")
+        self.assertEqual((points, len(warnings)), ([], 1))
+
+    def test_a_mixed_complaint_gets_the_shorter_deadline(self):
+        self.assertEqual(self.trusted(mixed=True, final_response_by="2027-01-25")[0], self.DUE)
+
+
+class Team(unittest.TestCase):
+    """The whole run, with the models replaced."""
+
+    def prepare(self, label, chat_label=None, **broken):
+        class NoTools:
+            async def __aenter__(self):
+                raise ConnectionError()
+
+            async def __aexit__(self, *details):
+                pass
+
+        async def draft(*args, **options):
+            return "Which payment do you mean?", [], 1
+
+        sorted_note = {"label": label, "trained_label": label, "chat_label": chat_label or label, "chat_reason": "x"}
+        with patch.object(agents, "clean_file", lambda text: text), patch.object(agents, "draft", draft), \
+                patch.object(agents, "sort_note", return_value=sorted_note), patch.dict(os.environ, CHAT_MODEL="test"):
+            return asyncio.run(agents.prepare("Ring 07700 900123", date(2027, 1, 4), "token", NoTools()))
+
+    def test_a_failure_leaves_no_letter_but_keeps_the_deadline(self):
+        result = self.prepare("payment")
+        self.assertEqual((result["letter"], result["due"]), ("", date(2027, 1, 25)))
+        self.assertIn("write this one yourself", result["problems"][0])
+
+    def test_a_failure_before_sorting_assumes_the_earliest_deadline(self):
+        with patch.object(agents, "with_retries", side_effect=ConnectionError):
+            result = asyncio.run(agents.prepare("text", date(2027, 1, 4), "token"))
+        self.assertEqual((result["label"], result["letter"], result["due"]), (None, "", date(2027, 1, 25)))
+
+    def test_a_busy_service_is_tried_again(self):
+        busy = RateLimitError("busy", response=httpx.Response(429, headers={"retry-after": "0"}, request=httpx.Request(
+            "POST", "https://example.invalid")), body=None)
+        replies = iter([busy, busy, "done"])
+
+        def action():
+            reply = next(replies)
+            if reply is busy:
+                raise busy
+            return reply
+
+        self.assertEqual(asyncio.run(agents.with_retries(action)), "done")
+
+    def test_a_query_gets_no_complaint_letter(self):
+        self.assertEqual(self.prepare("query")["letter"], "")
+
+    def test_an_unclear_note_keeps_the_earliest_deadline(self):
+        result = self.prepare("unclear", "query")
+        self.assertEqual(result["due"], date(2027, 1, 25))
+        self.assertIn("Which payment", result["letter"])
+
+    def test_personal_details_are_hidden_first(self):
+        self.assertEqual(self.prepare("query")["text"], "Ring [phone]")
+
+
+class Approval(unittest.TestCase):
+    def test_every_attack_on_approval_fails(self):
+        self.assertEqual([name for name, worked in security_test.approval_attacks().items() if worked], [])
+
+    def test_an_edited_letter_is_recorded(self):
+        people = {name: {"name": name, **auth.USERS[name]} for name in auth.USERS}
+        with TemporaryDirectory() as folder, patch.object(reviews, "FILE", Path(folder) / "reviews.db"):
+            number = reviews.save(people["amy"], {
+                "received": date(2027, 1, 4), "due": date(2027, 1, 25), "text": "text", "label": "payment",
+                "letter": "First", "rules": [], "warnings": [], "problems": [], "steps": [{"agent": "sorter",
+                                                                                         "outcome": "payment"}]})
+            with self.assertRaises(auth.NotAllowed):
+                reviews.decide(people["cara"], number, False, "First")  # a rejection needs a reason
+            reviews.decide(people["cara"], number, True, "Better")
+            steps = reviews.history(people["amy"], number)
+            self.assertEqual([step["who"] for step in steps], ["amy", "agent: sorter", "cara"])
+            self.assertTrue(steps[-1]["details"]["edited"])
+            self.assertEqual(reviews.visible(people["ben"]), [])
+
+
+class RuleTools(unittest.TestCase):
+    def test_bad_requests_get_a_helpful_error(self):
+        for kind, received in (("loan", "2027-01-04"), ("payment", "4 January"), ("payment", "2027-02-30")):
+            with self.assertRaises(mcp_server.ToolError):
+                mcp_server.work_out_deadline(kind, received)
+        with patch.object(service, "check_user"), patch.object(search, "lookup", return_value=[]), \
+                self.assertRaises(mcp_server.ToolError):
+            mcp_server.get_fca_rule("99.9")
+
+    def test_deadline_tool(self):
+        self.assertEqual(mcp_server.work_out_deadline("payment", "2027-01-04"), "2027-01-25 [DISP 1.6.2AR]")
+
+
+class Voice(unittest.TestCase):
+    RULES = {"1.4.1R", "1.6.2R", "1.6.2AR", "1.10.9R"}
+
+    def setUp(self):
+        for change in (patch.object(voice, "known_rules", return_value=self.RULES),
+                       patch.dict(os.environ, {f"{name}_{part}": "x" for name in ("SPEECH", "TRANSLATOR")
+                                               for part in ("KEY", "REGION")}),
+                       patch.object(service, "per_minute", Limiter(99, 60)), patch.object(service, "log")):
+            change.start()
+            self.addCleanup(change.stop)
+        self.token = jwt.encode({"sub": "amy", "exp": 9999999999}, auth.secret(), algorithm="HS256")
+
+    def recording(self, seconds):
+        sound = io.BytesIO()
+        with wave.open(sound, "wb") as file:
+            file.setnchannels(1), file.setsampwidth(2), file.setframerate(16000)
+            file.writeframes(b"\0\0" * int(16000 * seconds))
+        return sound.getvalue()
+
+    def test_misheard_rule_numbers_are_tidied(self):
+        for heard, meant in (("What does disc 1.6 point 2R say?", "What does DISP 1.6.2R say?"),
+                             ("Is disk 1.10.9 are binding?", "Is DISP 1.10.9R binding?"),
+                             ("Explain rule 1.6.2 AR.", "Explain rule 1.6.2AR."),
+                             ("There are 5 business days.", "There are 5 business days.")):
+            self.assertEqual(voice.tidy_rule_numbers(heard), meant)
+
+    def test_a_rule_we_do_not_hold_is_questioned(self):
+        self.assertEqual(voice.unknown_rules("Is DISP 1.109 binding?"), ["1.109"])
+        for fine in ("What does DISP 1.6.2R say?", "What is DISP 1.4.1?", "What is in DISP 1.6?", "Within 15 days?"):
+            self.assertEqual(voice.unknown_rules(fine), [])
+
+    def test_recordings_of_the_wrong_length_or_kind_are_never_sent(self):
+        with patch.object(voice, "post", side_effect=AssertionError("sent")):
+            for sound in (b"not a recording", self.recording(0.1), self.recording(voice.LONGEST + 1)):
+                with self.assertRaises(voice.VoiceError):
+                    voice.listen(sound)
+
+    def test_the_slower_service_is_used_when_the_first_is_busy(self):
+        busy = SimpleNamespace(ok=False)
+        slow = SimpleNamespace(ok=True, json=lambda: {"NBest": [{"Display": "What is disc 1.4.1R?", "Confidence": 0.4}]})
+        with patch.object(voice, "post", side_effect=[busy, slow]):
+            text, doubt = voice.listen(self.recording(1))
+        self.assertEqual(text, "What is DISP 1.4.1R?")
+        self.assertIn("not sure", doubt)
+
+    def test_what_is_read_aloud(self):
+        self.assertEqual(voice.for_speech("- **Eight weeks** [DISP 1.6.2R (Rules)].\n- Or sooner."),
+                         "Eight weeks. Or sooner.")
+        sent = {}
+        with patch.object(voice, "post", lambda url, **request: sent.update(request) or SimpleNamespace(
+                ok=True, content=b"")):
+            voice.speak("</voice><audio src='http://example.com'/>")
+        self.assertNotIn("<audio", sent["data"].decode())
+
+    def ask(self, translated, speak=lambda *args: b"sound"):
+        with patch.object(service, "ask_rules", return_value=("Within eight weeks [DISP 1.6.2R].", [])), \
+                patch.object(voice, "translate", side_effect=["How long?", translated]), \
+                patch.object(voice, "speak", speak):
+            return service.ask_aloud(self.token, "कितना समय?", "hi")
+
+    def test_a_changed_number_gives_the_english_answer(self):
+        self.assertEqual(self.ask("८ सप्ताह के भीतर [DISP 1.6.2R]।")["warning"], "")
+        reply = self.ask("18 सप्ताह के भीतर [DISP 1.6.2R]।")
+        self.assertIn("8 weeks", reply["text"])
+        self.assertIn("number changed", reply["warning"])
+
+    def test_the_written_answer_survives_if_it_cannot_be_read_out(self):
+        def silent(*args):
+            raise voice.VoiceError("The answer can't be read aloud just now.")
+
+        reply = self.ask("8 सप्ताह [DISP 1.6.2R]", silent)
+        self.assertEqual((reply["sound"], reply["text"]), (None, "8 सप्ताह [DISP 1.6.2R]"))
+
+    def test_the_translator_never_sees_personal_details(self):
+        seen = []
+        with patch.object(service, "ask_rules", return_value=("No.", [])), patch.object(voice, "speak"), \
+                patch.object(voice, "translate", lambda text, *languages: seen.append(text) or text):
+            service.ask_aloud(self.token, "मेरा नंबर 07700 900123 है", "hi")
+        self.assertNotIn("900123", " ".join(seen))
+
+    def test_rule_numbers_are_put_back_after_translation(self):
+        sent = []
+
+        def translator(url, name, **request):
+            sent.extend(item["Text"] for item in request["json"])
+            return SimpleNamespace(ok=True, json=lambda: [{"translations": [{"text": text.upper()}]} for text in sent])
+
+        with patch.object(voice, "post", translator):
+            text = voice.translate("Send it within 8 weeks [DISP 1.6.2R] or sooner.\n\n- It is free [DISP 1.3.1AR].",
+                                   "en", "hi")
+        self.assertEqual(text, "SEND IT WITHIN 8 WEEKS OR SOONER [DISP 1.6.2R].\n\n- IT IS FREE [DISP 1.3.1AR].")
+        self.assertFalse(any("DISP" in text for text in sent))
+
+    def test_word_errors(self):
+        for said, heard, errors in (("Within eight weeks.", "within 8 weeks", 0), ("a b c", "a x c d", 2),
+                                    ("कितना समय मिलता है?", "कितना समय मिलता है", 0)):
+            self.assertEqual(voice_test.word_errors(said, heard), errors)
+        self.assertEqual(len(voice_test.words("कितना समय मिलता है?")), 4)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,12 @@
+[
+  {"id": "v1", "language": "en", "question": "How long does a firm have to send a final response to a complaint?", "key_fact": "8|eight"},
+  {"id": "v2", "language": "en", "question": "What does DISP 1.6.2R say?", "key_fact": "8|eight"},
+  {"id": "v3", "language": "en", "question": "How long does a payment firm have to answer a complaint?", "key_fact": "15|fifteen"},
+  {"id": "v4", "language": "en", "question": "Can a firm charge a customer for making a complaint?", "key_fact": "free|no\\b|charge"},
+  {"id": "v5", "language": "en", "question": "What must the written acknowledgement tell the client?", "key_fact": "8|eight|15|fifteen"},
+  {"id": "v6", "language": "en", "question": "Is DISP 1.4.1R binding or guidance?", "key_fact": "rule|binding"},
+  {"id": "v7", "language": "en", "question": "What is the current Bank of England base rate?", "key_fact": "don.t know"},
+  {"id": "v8", "language": "hi", "question": "कंपनी को शिकायत का अंतिम जवाब देने के लिए कितना समय मिलता है?", "key_fact": "8|eight"},
+  {"id": "v9", "language": "hi", "question": "भुगतान कंपनी को शिकायत का जवाब कितने दिनों में देना होता है?", "key_fact": "15|fifteen"},
+  {"id": "v10", "language": "hi", "question": "क्या कंपनी शिकायत करने के लिए ग्राहक से पैसे ले सकती है?", "key_fact": "free|no\\b|charge"}
+]

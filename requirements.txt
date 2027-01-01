@@ -10,3 +10,7 @@ streamlit
 pyjwt
 scikit-learn
 joblib
+agent-framework-core
+agent-framework-openai
+mcp
+tenacity

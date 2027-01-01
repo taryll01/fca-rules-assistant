@@ -1,0 +1,24 @@
+{
+  "sorted": "9/10",
+  "deadline": "9/10",
+  "deadline_never_late": "9/9",
+  "agent_date_right": "7/8",
+  "right_rules": "7/8",
+  "support_flag_right": "8/8",
+  "letter_passed_checks": "9/9",
+  "finished": "10/10",
+  "judge": {
+    "received": "9/9",
+    "understood": "9/9",
+    "timing": "8/9",
+    "neutral": "9/9",
+    "kind": "9/9"
+  },
+  "tool_calls": {
+    "made": 17,
+    "failed": 0
+  },
+  "rewritten_drafts": 0,
+  "median_seconds": 13.25,
+  "usd_per_1000_agents_only": 1.45
+}

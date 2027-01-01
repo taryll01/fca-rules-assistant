@@ -1,4 +1,6 @@
 """Web API for the assistant. Start it with: python -m uvicorn api:app"""
+from datetime import date
+
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from openai import RateLimitError
@@ -18,6 +20,17 @@ class Login(BaseModel):
 
 class Question(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+
+
+class Complaint(BaseModel):
+    text: str = Field(min_length=10, max_length=3000)
+    received: date
+
+
+class Decision(BaseModel):
+    approve: bool
+    letter: str = Field(max_length=5000)
+    reason: str = Field(default="", max_length=500)
 
 
 class Answer(BaseModel):
@@ -54,3 +67,20 @@ def ask(body: Question, login: HTTPAuthorizationCredentials = Depends(bearer)) -
 @app.post("/ask-case")
 def ask_case(body: Question, login: HTTPAuthorizationCredentials = Depends(bearer)) -> Answer:
     return Answer(answer=call(service.ask_case, login.credentials, body.question))
+
+
+@app.post("/letters")
+def prepare_letter(body: Complaint, login: HTTPAuthorizationCredentials = Depends(bearer)):
+    """The agents draft a first letter. It takes about 15 seconds, then waits for someone else to approve it."""
+    return {"id": call(service.prepare_letter, login.credentials, body.text, body.received)}
+
+
+@app.get("/letters")
+def letters(login: HTTPAuthorizationCredentials = Depends(bearer)):
+    return call(service.letters, login.credentials)
+
+
+@app.post("/letters/{number}/decision")
+def decide(number: int, body: Decision, login: HTTPAuthorizationCredentials = Depends(bearer)):
+    call(service.decide_letter, login.credentials, number, body.approve, body.letter, body.reason)
+    return {"status": "approved" if body.approve else "rejected"}

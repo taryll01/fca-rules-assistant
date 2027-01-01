@@ -1,0 +1,16 @@
+{
+  "recordings": 10,
+  "en": {
+    "wrong_words": "2/63",
+    "right_answers": "7/7",
+    "median_seconds": 4.4,
+    "slowest_seconds": 6.6
+  },
+  "hi": {
+    "wrong_words": "0/37",
+    "right_answers": "3/3",
+    "median_seconds": 4.6,
+    "slowest_seconds": 4.7
+  },
+  "median_listen_seconds": 0.28
+}
