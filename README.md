@@ -21,7 +21,7 @@ flowchart TB
     subgraph Answer
         Q[Question] --> E{Rule number<br/>in the question?}
         E -->|Yes| F[Fetch that rule] --> H
-        E --> G[Vector search] --> H[Top 10 rules]
+        E --> G[Vector search] --> H[Top 5 rules]
         H --> I[gpt-4.1-mini] --> J{Topic covered, and<br/>cites a rule it was given?}
         J -->|Yes| M{Second check: do the<br/>cited rules support it?}
         J -->|No| L[I don't know]
@@ -140,6 +140,54 @@ A payment complaint labelled as another kind would show a later deadline, so the
 
 GitHub Actions runs the unit tests on every push, and fails if an attack worked or the attacks weren't re-run after a change.
 
+### Speed and cost
+
+| 55 questions, one at a time | Stage 2 | Now |
+|---|---|---|
+| First words appear (median) | 2.45 s | 0.73 s |
+| Full checked answer (median) | 2.45 s | 2.20 s |
+| Full checked answer (P95) | 3.22 s | 3.21 s |
+| Cost of 1,000 questions (list price) | $1.31 | $0.97 |
+| Right answers, over three runs | 165/165 | 163/165 |
+
+- **Streaming:** the answer appears as it is written, marked as a draft, once the topic check has passed. If the second check fails, the draft is taken away.
+- **Less text:** 5 rules are sent instead of 10. Both misses were the same question, about credit unions, and the assistant said "I don't know" rather than something wrong. That question is unreliable: in an earlier test it also failed 4 times out of 8 with 10 rules.
+- **One embedding, not two:** the attack check and the search now share it.
+
+**Reusing answers.** Similarity alone can't tell when two questions are the same: "Is DISP 1.4.1R a rule or guidance?" and the same question about DISP 1.4.2G score 0.96. So any numbers must match, and the chat model must then agree that the meaning is the same.
+
+| Test | Rewordings reused | Different questions wrongly reused |
+|---|---|---|
+| 20 questions, seen while improving it | 23/40 | 0/40 |
+| 10 fresh questions | 5/20 | 0/20 |
+
+It is strict on purpose, so it misses many rewordings. A reused answer takes about a second and costs $0.15 per 1,000 instead of $0.97. A near miss adds the same time and cost to a normal answer. Only answers about the public rules are reused, never ones about case files: even two people with the same role can't see each other's cases.
+
+**Smaller vectors**, tested with FAISS on 2,906 FCA rules. This is vector search alone, without the rule number lookup.
+
+| Vectors | Memory | Right rule in top 5 |
+|---|---|---|
+| Full size (1,536 numbers, 4 bytes each) | 17.4 MB | 32/38 |
+| 1 byte each | 4.4 MB | 32/38 |
+| 1 bit each, then full size for the best 50 | 0.5 MB | 32/38 |
+| Cut to 512 numbers | 5.8 MB | 31/38 |
+| Cut to 256 numbers, 1 bit each | 0.1 MB | 15/38 |
+
+Adding 2,777 other rules didn't hide the right ones: the score was also 32/38 with only the 129 complaint rules. The app still uses Azure AI Search with full-size vectors, as 129 rules are too few to need this.
+
+**A small model on a laptop.** Qwen2.5 1.5B, compressed to 4 bits (1 GB), ran on a 4 GB graphics card at about 70 tokens a second. It answered 0 of 38 real questions. 26 of its drafts held the right facts, but it rarely cited the rules, so the checks refused them. It gave no wrong answers.
+
+**Batching on a low-cost GPU.** Qwen2.5 7B, compressed to 4 bits, ran with vLLM on a free Google Colab T4. This is the writing step only, priced at Azure's $0.615 an hour for the same GPU, if it is never idle.
+
+| Questions at once | Tokens a second | Wait for an answer | Cost of 1,000 |
+|---|---|---|---|
+| 1 | 14 | 11 s | $2.74 |
+| 16 | 41 | 56 s | $0.66 |
+| 55 | 61 | 147 s | $0.46 |
+| Azure's gpt-4.1-mini | - | about 1 s | $0.82 |
+
+It answered 19 of 38 real questions. The marking script says 18, as one right answer said "as early as possible" instead of "earliest". It also answered one question it should have refused. Paying by use is the better choice here: see the [business case](BUSINESS_CASE.md).
+
 ### Limits
 
 - The test sets are small, so a gap of one or two questions doesn't prove much. The new questions were written before the fixes, but with the planned fixes in mind.
@@ -147,6 +195,7 @@ GitHub Actions runs the unit tests on every push, and fails if an attack worked 
 - All the client notes are invented, and the training and test notes were written together in a similar style. Expect a lower score on real notes.
 - Payment deadlines skip weekends but not bank holidays, so they can be slightly early, never late.
 - Passing these attacks doesn't make it safe from every attack. Known gaps are listed in [SECURITY.md](SECURITY.md).
+- Azure lists gpt-4.1-mini as retiring on 14 April 2027, so the model will need replacing and testing again by then.
 - The second answer check is a model too, so it can miss mistakes.
 - It covers DISP 1.1 to 1.10A only, without MiFID (1.1A), payment services reporting (1.10B), Lloyd's (1.11) or the annexes.
 
@@ -183,6 +232,10 @@ copy .env.example .env                                  (then fill it in)
 | Attacks on the case files, rules and logins | `python security_test.py before` or `after` |
 | Cleaning of case files | `python security_test.py files` |
 | Attack spotter | `python guard.py test` |
+| Reusing answers | `python cache.py test` |
+| Smaller vectors (needs `pip install faiss-cpu`) | `python vectors.py load`, then `test` |
+| Batching (run `colab/vllm_batching.ipynb` in Colab in between) | `python colab_batch.py prompts`, then `score` |
+| Model on your own PC (needs [Ollama](https://ollama.com)) | `python local_model.py qwen2.5:1.5b` |
 
 ## Source and disclaimer
 

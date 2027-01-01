@@ -1,0 +1,11 @@
+{
+  "model": "qwen2.5:1.5b",
+  "real_questions_answered": "0/38",
+  "drafts_with_the_right_facts": "26/38",
+  "rightly_refused": "17/17",
+  "gave_a_wrong_answer": 0,
+  "unreadable_replies": 1,
+  "seconds_median": 1.17,
+  "seconds_p95": 2.87,
+  "tokens_per_second": 70.6
+}

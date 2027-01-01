@@ -36,8 +36,14 @@
 
 The role is looked up on the server for every request. It is never read from the login token.
 
+## Streaming and reused answers
+
+- Answers about the rules are shown as they are written, before the second answer check. The topic check comes first, and the attack tests count what a draft shows as well as the final answer. Answers about case files are never shown early.
+- Only checked answers about the public rules are reused. Answers about case files never are. Saved questions have personal details hidden, and are kept in memory for a day at most.
+
 ## Known gaps
 
+- A user can briefly see a draft that the second check then takes away.
 - Hidden orders can still get through: the file cleaning removed 13 of 16 in testing. It also wrongly changed 5 of 16 clean files, so staff should open the file itself before deciding anything.
 - The attack spotter missed 4 of 24 attacks. The access rules don't depend on it.
 - Names can only be hidden if they are on the case file. A new name typed into a question or client's note goes to the model.

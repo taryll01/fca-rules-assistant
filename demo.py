@@ -58,10 +58,13 @@ def rules_tab():
         sent = st.form_submit_button("Ask")
     if not sent or not question.strip():
         return
-    result = ask(service.ask_rules, question)
+    space = st.empty()
+    note = "*Draft. Checking it against the rules...*"
+    result = ask(service.ask_rules, question, lambda draft: space.markdown(f"{draft}\n\n{note}"))
+    space.empty()  # the draft always goes, whether or not it passed
     if result:
         text, rules = result
-        st.write(text)
+        space.write(text)
         if rules:
             with st.expander("Rules searched"):
                 st.write(", ".join(rules))

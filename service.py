@@ -3,10 +3,13 @@ import json
 import time
 from pathlib import Path
 
+from openai import BadRequestError
+
 import answer
 import auth
 import cases
 import notes
+from cache import AnswerCache
 from guard import Limiter, are_attacks, hide_personal
 
 LOG = Path(__file__).parent / "data/security_log.jsonl"
@@ -14,6 +17,7 @@ per_minute, per_day = Limiter(10, 60), Limiter(100, 24 * 60 * 60)
 # Failed logins. The tight limit is for one name from one address, so a stranger guessing elsewhere doesn't lock
 # the real person out. The loose one is for a name from anywhere, in case the guesses come from many addresses.
 login_address, login_name = Limiter(5, 5 * 60), Limiter(100, 60 * 60)
+rules_cache = AnswerCache()  # shared by all staff, so only ever holds answers about the public rules
 
 
 def log(name, event, **details):
@@ -48,13 +52,27 @@ def check_user(token):
     return user
 
 
-def ask_rules(token, question):
+def ask_rules(token, question, show=None):
+    """Pass show, a function, to be given the answer as it is written. The returned answer is the checked one."""
     user = check_user(token)
     question = hide_personal(question)  # first, as the attack spotter uses an Azure model too
-    if are_attacks([question])[0]:
+    vector = notes.embed([question])[0]  # used three times: to spot attacks, find a saved answer and search
+    if are_attacks([question], vectors=[vector])[0]:
         log(user["name"], "rules: looked like an attack")
         return answer.REFUSAL, []
-    return answer.answer(question)
+    saved = rules_cache.find(question, vector)
+    if saved:
+        return saved
+    try:
+        text, rules = answer.answer(question, vector=vector, show=show)
+    except BadRequestError as error:
+        if "content management policy" not in str(error):
+            raise
+        log(user["name"], f"rules: {cases.AZURE_BLOCKED}")
+        return answer.REFUSAL, []
+    if text != answer.REFUSAL:  # a refusal can be bad luck, so it is worth trying again next time
+        rules_cache.add(question, vector, (text, rules))
+    return text, rules
 
 
 def ask_case(token, question):

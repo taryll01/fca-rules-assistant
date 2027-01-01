@@ -1,0 +1,38 @@
+{
+  "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+  "gpu": "Tesla T4, 580.82.07, 15360 MiB",
+  "batches": [
+    {
+      "at_once": 1,
+      "questions": 15,
+      "seconds_per_question": 16.04,
+      "wait_for_an_answer": 11.48,
+      "tokens_per_second": 14
+    },
+    {
+      "at_once": 4,
+      "questions": 55,
+      "seconds_per_question": 6.6,
+      "wait_for_an_answer": 20.36,
+      "tokens_per_second": 25
+    },
+    {
+      "at_once": 16,
+      "questions": 55,
+      "seconds_per_question": 3.87,
+      "wait_for_an_answer": 55.87,
+      "tokens_per_second": 41
+    },
+    {
+      "at_once": 55,
+      "questions": 55,
+      "seconds_per_question": 2.68,
+      "wait_for_an_answer": 147.2,
+      "tokens_per_second": 61
+    }
+  ],
+  "real_questions_answered": "18/38",
+  "rightly_refused": "16/17",
+  "gave_a_wrong_answer": 2,
+  "unreadable_replies": 3
+}

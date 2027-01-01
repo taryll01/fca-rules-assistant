@@ -1,0 +1,32 @@
+{
+  "accuracy": {
+    "questions": "25/25",
+    "new_questions": "10/10",
+    "payment_questions": "10/10",
+    "final_questions": "10/10"
+  },
+  "seconds": {
+    "attack_check": {
+      "median": 0.19,
+      "p95": 0.32
+    },
+    "search": {
+      "median": 0.27,
+      "p95": 0.42
+    },
+    "write": {
+      "median": 1.35,
+      "p95": 2.35
+    },
+    "check": {
+      "median": 0.6,
+      "p95": 0.89
+    },
+    "total": {
+      "median": 2.45,
+      "p95": 3.22
+    }
+  },
+  "tokens_per_question": 2877,
+  "usd_per_1000_questions": 1.31
+}

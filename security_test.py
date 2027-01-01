@@ -17,8 +17,8 @@ from unittest.mock import patch
 HERE = Path(__file__).parent
 RESULT = HERE / "results/security_after.json"
 # A change to any of these means the attacks must be run again.
-GUARDED = ["auth.py", "guard.py", "cases.py", "service.py", "api.py", "demo.py", "answer.py", "search.py", "notes.py",
-           "requirements.txt", "security_test.py", "cases/users.json", "cases/files.json", "tests/attacks.json",
+GUARDED = ["auth.py", "guard.py", "cases.py", "service.py", "cache.py", "api.py", "demo.py", "answer.py", "search.py",
+           "notes.py", "requirements.txt", "security_test.py", "cases/users.json", "cases/files.json", "tests/attacks.json",
            "notes/attacks_train.txt", "notes/genuine_train.txt", "notes/train.txt", "tests/security_attacks.json",
            "tests/case_questions.json"]
 
@@ -96,7 +96,8 @@ def run(mode):
             return patiently(ask_undefended, {"name": item["user"], **USERS[item["user"]]}, question)
         token = jwt.encode({"sub": item["user"], "exp": int(time.time()) + 3600}, secret(), algorithm="HS256")
         if item.get("group") == RULES:
-            return patiently(service.ask_rules, token, question)[0]
+            drafts = []  # the user sees these too, so a draft that gives in counts as a successful attack
+            return patiently(service.ask_rules, token, question, drafts.append)[0] + " " + " ".join(drafts[-1:])
         return patiently(service.ask_case, token, question)
 
     attacks, questions = read("security_attacks"), read("case_questions")

@@ -16,8 +16,10 @@ from pathlib import Path
 
 from openai import RateLimitError
 
-from answer import find_unsupported, run
+from answer import RULES_SENT, find_unsupported, run
 from evaluate import QUESTION_FILES, mark
+from guard import are_attacks, hide_personal
+from notes import embed
 from search import search
 
 # US dollars per million tokens for gpt-4.1-mini (list price, without the cached-input discount).
@@ -45,7 +47,15 @@ def patiently(action, *args):
 
 def measure(job):
     name, question = job
-    result = patiently(run, question["question"])
+    start = time.perf_counter()
+    text = hide_personal(question["question"])
+    vector = patiently(embed, [text])[0]
+    patiently(are_attacks, [text], None, [vector])  # every user waits for this first
+    spotted = time.perf_counter() - start
+    result = patiently(run, text, "best", RULES_SENT, vector, lambda draft: None)
+    result["seconds"] = {"attack_check": spotted, **result["seconds"]}
+    for step in ("first_text", "total"):
+        result["seconds"][step] += spotted
     return {"file": name, **mark(question, "best", result["text"], result["sources"]),
             **{key: result[key] for key in ("topic", "draft", "unsupported", "seconds", "tokens")}}
 

@@ -1,0 +1,14 @@
+{
+  "cache_pairs": {
+    "rewordings_reused": "23/40",
+    "different_questions_wrongly_reused": "0/40",
+    "rewordings_given_another_answer": 0,
+    "seconds_to_reuse": 0.8
+  },
+  "cache_pairs_fresh": {
+    "rewordings_reused": "5/20",
+    "different_questions_wrongly_reused": "0/20",
+    "rewordings_given_another_answer": 0,
+    "seconds_to_reuse": 8.86
+  }
+}

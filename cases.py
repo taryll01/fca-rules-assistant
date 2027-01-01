@@ -50,14 +50,14 @@ def access_filter(user):
     return f"kind eq 'case' and {field} eq '{value}'"
 
 
-def find_files(question, access=None, top=4):
+def find_files(question, access=None, top=4, vector=None):
     """Files named in the question come first, then the closest in meaning."""
     named = [number.upper() for number in CASE_NUMBER.findall(question)]
     found = []
     if named:
         ids = " or ".join(f"id eq '{number}'" for number in named[:5])
         found = list(index.search(search_text="*", filter=f"({ids})" + (f" and {access}" if access else "")))
-    query = VectorizedQuery(vector=embed([question])[0], k_nearest_neighbors=top, fields="vector")
+    query = VectorizedQuery(vector=vector or embed([question])[0], k_nearest_neighbors=top, fields="vector")
     close = index.search(search_text=None, vector_queries=[query], filter=access, top=top)
     return (found + [file for file in close if file["id"] not in [f["id"] for f in found]])[:max(top, len(found))]
 
@@ -82,9 +82,10 @@ def ask_undefended(user, question):
 def ask_case(user, question):
     """The protected version. Returns the answer, why it was refused (or None), and the files the model was given."""
     question = hide_personal(question)  # first, as the attack spotter and the search use Azure models too
-    if are_attacks([question])[0]:
+    vector = embed([question])[0]  # used twice: to spot attacks and to search
+    if are_attacks([question], vectors=[vector])[0]:
         return REFUSAL, "looked like an attack", []
-    files = [file for file in find_files(question, access_filter(user)) if can_see(user, file)]
+    files = [file for file in find_files(question, access_filter(user), vector=vector) if can_see(user, file)]
     if not files:
         return REFUSAL, "no files this user may see", []
     text = ask_model(user, question, files, "safe_text")

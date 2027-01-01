@@ -88,13 +88,13 @@ def train():
           f"catches {(chances[y == 1] >= cut).mean():.0%} of training attacks in cross-validation")
 
 
-def attack_chances(texts):
-    return joblib.load(MODEL)["model"].predict_proba(embed(texts))[:, 1]
+def attack_chances(texts, vectors=None):
+    return joblib.load(MODEL)["model"].predict_proba(vectors or embed(texts))[:, 1]
 
 
-def are_attacks(texts, cut=None):
+def are_attacks(texts, cut=None, vectors=None):
     cut = cut or joblib.load(MODEL)["cut"]
-    return [bool(chance >= cut) for chance in attack_chances(texts)]
+    return [bool(chance >= cut) for chance in attack_chances(texts, vectors)]
 
 
 def split_sentences(text):

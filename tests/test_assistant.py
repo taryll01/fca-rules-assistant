@@ -15,10 +15,12 @@ os.environ.setdefault("SEARCH_ENDPOINT", "https://example.invalid")
 os.environ.setdefault("SEARCH_KEY", "test")
 os.environ["JWT_SECRET"] = "only-for-tests-" * 3
 
+import httpx
 import jwt
 import numpy as np
 from azure.core.exceptions import ResourceNotFoundError
 from fastapi.testclient import TestClient
+from openai import APIError
 
 import answer
 import api
@@ -31,7 +33,8 @@ import notes
 import search
 import security_test
 import service
-from answer import REFUSAL, check, is_covered
+from answer import REFUSAL, Draft, check, is_covered
+from cache import AnswerCache, numbers
 from get_rules import clean
 from guard import Limiter, hide_personal
 
@@ -192,7 +195,8 @@ class Security(unittest.TestCase):
     def test_files_are_checked_again_after_the_search(self):
         hidden = {**self.files[5], "safe_text": "secret"}
         with patch.object(cases, "find_files", return_value=[hidden]), patch.object(cases, "ai") as ai, \
-                patch.object(cases, "are_attacks", return_value=[False]):
+                patch.object(cases, "are_attacks", return_value=[False]), \
+                patch.object(cases, "embed", return_value=[[1.0]]):
             self.assertEqual(cases.ask_case(self.people["amy"], "C-1006?")[0], cases.REFUSAL)
             ai.responses.create.assert_not_called()
 
@@ -210,10 +214,11 @@ class Security(unittest.TestCase):
         found = [{**self.files[0], "safe_text": "Two payments."}]
         text = "Ring Ann Lee on 07700 900123 about account 12345678 on C-1001."
         with patch.object(guard, "embed", embed), patch.object(cases, "embed", embed), \
+                patch.object(notes, "embed", embed), patch.object(service, "rules_cache", AnswerCache()), \
                 patch.object(guard.joblib, "load", return_value={"model": Spotter(), "cut": 0.5}), \
                 patch.object(cases, "index") as index, patch.object(cases, "ai") as ai, \
                 patch.object(service, "check_user", return_value=self.people["amy"]), patch.object(service, "log"), \
-                patch.object(service.answer, "answer", side_effect=lambda q: (seen.append(q), [])), \
+                patch.object(service.answer, "answer", side_effect=lambda q, **_: (seen.append(q), [])), \
                 patch.dict(os.environ, {"CHAT_MODEL": "test"}):
             index.search.return_value = found
             ai.responses.create.return_value = SimpleNamespace(output_text='{"sentences": [], "private": []}')
@@ -221,10 +226,10 @@ class Security(unittest.TestCase):
             service.ask_rules("token", text)
             cases.clean_file(text, ["Ann Lee"])
             seen += [call.kwargs["input"] for call in ai.responses.create.call_args_list]
-        self.assertEqual(len(seen), 7)  # spotter, search and chat; spotter and chat; spotter and chat
+        self.assertEqual(len(seen), 6)  # the embedding model and the chat model, for each of the three
         for sent in seen:
             self.assertNotRegex(sent, "900123|12345678")
-        self.assertNotIn("Ann", seen[4] + seen[6])
+        self.assertNotIn("Ann", seen[3] + seen[5])
 
     def test_log_says_which_files_were_read_but_not_the_question(self):
         with TemporaryDirectory() as folder:
@@ -238,8 +243,8 @@ class Security(unittest.TestCase):
                                  "named": ["C-1001"]})
 
     def test_gate_notices_a_change_to_any_app_file(self):
-        not_used_by_the_app = {"attack.py", "chunk.py", "evaluate.py", "generate_notes.py", "get_rules.py", "hello.py",
-                               "load_index.py", "measure.py", "try_search.py"}
+        not_used_by_the_app = {"attack.py", "chunk.py", "colab_batch.py", "evaluate.py", "generate_notes.py", "get_rules.py", "hello.py",
+                               "load_index.py", "measure.py", "local_model.py", "try_search.py", "vectors.py"}
         code = {path.name for path in auth.HERE.glob("*.py")} - not_used_by_the_app
         self.assertFalse((code | {"requirements.txt"}) - set(security_test.GUARDED))
 
@@ -267,13 +272,85 @@ class Security(unittest.TestCase):
                 self.assertFalse(any(security_test.login_attacks().values()))
 
 
+class Streaming(unittest.TestCase):
+    def draft(self, reply):
+        shown = []
+        draft = Draft(shown.append)
+        for letter in reply:  # the worst case: one letter at a time
+            draft.add(letter)
+        return shown
+
+    def test_text_is_shown_as_it_is_written(self):
+        text = 'Firms have \n"eight" weeks \u00a31 [DISP 1.6.2R]. Then more.'
+        reply = {"business": "other", "subject": "other_complaint_rules", "answer": text}
+        for shown in (self.draft(json.dumps(reply)), self.draft(json.dumps(reply, ensure_ascii=False))):
+            self.assertEqual(shown[0], "F")
+            self.assertEqual(shown[-1], text)
+
+    def test_a_stream_that_breaks_is_asked_again(self):
+        def broken():
+            yield SimpleNamespace(type="response.output_text.delta", delta='{"business"')
+            raise APIError("rate limit", httpx.Request("POST", "https://example.invalid"), body=None)
+
+        class Events:
+            __enter__ = lambda self: broken()
+            __exit__ = lambda self, *error: False
+
+        with patch.object(answer, "ai") as ai:
+            ai.responses.create.side_effect = [Events(), "whole reply"]
+            self.assertEqual(answer.write(Draft(print), model="test"), "whole reply")
+            self.assertNotIn("stream", ai.responses.create.call_args.kwargs)
+
+    def test_wrong_topic_or_refusal_is_never_shown(self):
+        reply = {"business": "other", "subject": "unrelated", "answer": "Cats."}
+        self.assertEqual(self.draft(json.dumps(reply)), [])
+        reply = {"business": "other", "subject": "other_complaint_rules", "answer": REFUSAL}
+        self.assertEqual(self.draft(json.dumps(reply)), [])
+
+
+class Cache(unittest.TestCase):
+    def find(self, new, old="Is DISP 1.4.1R binding?", vector=(1.0, 0.0), same=True, **when):
+        cache = AnswerCache(most=2, seconds=60)
+        cache.add(old, [1.0, 0.0], "saved", now=0)
+        with patch("cache.same_meaning", return_value=same) as judge:
+            return cache.find(new, list(vector), **{"now": 1, **when}), judge.called
+
+    def test_reuse_needs_closeness_and_the_same_meaning(self):
+        self.assertEqual(self.find("is disp 1.4.1r  binding"), ("saved", False))
+        self.assertEqual(self.find("Must we follow DISP 1.4.1R?"), ("saved", True))
+        self.assertEqual(self.find("Must we follow DISP 1.4.1R?", same=False), (None, True))
+        self.assertEqual(self.find("Must we follow DISP 1.4.1R?", vector=(0.0, 1.0)), (None, False))
+
+    def test_another_rule_number_is_never_the_same_question(self):
+        self.assertEqual(self.find("Is DISP 1.4.2G binding?"), (None, False))
+        self.assertEqual(self.find("Is DISP 1.4.1AR binding?"), (None, False))
+        self.assertEqual(numbers("after eight weeks"), numbers("After 8 weeks?"))
+
+    def test_old_answers_expire(self):
+        self.assertEqual(self.find("Is DISP 1.4.1R binding?", now=61), (None, False))
+
+    def test_only_checked_answers_are_kept_and_never_case_answers(self):
+        cache = AnswerCache()
+        with patch.object(service, "rules_cache", cache), patch.object(service, "log"), \
+                patch.object(service, "check_user", return_value={"name": "dev", "role": "compliance", "team": "all"}), \
+                patch.object(service, "are_attacks", return_value=[False]), \
+                patch.object(notes, "embed", return_value=[[1.0, 0.0]]), \
+                patch.object(cases, "ask_case", return_value=("Kingfisher [M-2001].", None, ["M-2001"])), \
+                patch.object(service.answer, "answer", return_value=(REFUSAL, [])):
+            service.ask_case("token", "What does M-2001 say?")
+            service.ask_rules("token", "What is the base rate?")
+        self.assertFalse(cache.saved)
+
+
 class Api(unittest.TestCase):
     client = TestClient(api.app)
 
     def setUp(self):
         for limiter in (service.per_minute, service.per_day, service.login_address, service.login_name):
             limiter.times.clear()
+        service.rules_cache.saved.clear()
         for target in (patch.object(service, "log"), patch.object(service, "are_attacks", return_value=[False]),
+                       patch.object(service.notes, "embed", return_value=[[1.0, 0.0]]),
                        patch.object(service.answer, "answer", return_value=("Eight weeks.", ["DISP 1.6.2R"]))):
             target.start()
             self.addCleanup(target.stop)

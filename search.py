@@ -38,20 +38,22 @@ def lookup(question):
     return found
 
 
-def search(question, mode="best", top=10):
-    """mode is keyword, vector, hybrid, or best (rule number lookup, then vector)."""
+def search(question, mode="best", top=10, vector=None):
+    """mode is keyword, vector, hybrid, or best (rule number lookup, then vector).
+    Pass the question's vector if it is already known, to save a call to Azure."""
     if mode == "best":
         found = lookup(question)
         rules = [item["rule"] for item in found]
-        others = [item for item in search(question, "vector", top) if item["rule"] not in rules]
+        others = [item for item in search(question, "vector", top, vector) if item["rule"] not in rules]
         return (found + others)[:top]
     text = None
     vectors = None
     if mode in ("keyword", "hybrid"):
         text = question
     if mode in ("vector", "hybrid"):
-        result = ai.embeddings.create(model=os.environ["EMBEDDING_MODEL"], input=question)
-        vectors = [VectorizedQuery(vector=result.data[0].embedding, k_nearest_neighbors=50, fields="vector")]
+        if vector is None:
+            vector = ai.embeddings.create(model=os.environ["EMBEDDING_MODEL"], input=question).data[0].embedding
+        vectors = [VectorizedQuery(vector=vector, k_nearest_neighbors=50, fields="vector")]
     return list(index.search(search_text=text, vector_queries=vectors, top=top))
 
 
