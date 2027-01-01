@@ -1,0 +1,72 @@
+{
+  "test": {
+    "trained": {
+      "right": 39,
+      "of": 40,
+      "complaints_called_query": 0,
+      "by_label": {
+        "payment": "10/10",
+        "other": "9/10",
+        "query": "10/10",
+        "unclear": "10/10"
+      }
+    },
+    "chat": {
+      "right": 28,
+      "of": 40,
+      "complaints_called_query": 0,
+      "by_label": {
+        "payment": "10/10",
+        "other": "7/10",
+        "query": "10/10",
+        "unclear": "1/10"
+      }
+    },
+    "combined": {
+      "right": 39,
+      "of": 40,
+      "complaints_called_query": 0,
+      "by_label": {
+        "payment": "10/10",
+        "other": "9/10",
+        "query": "10/10",
+        "unclear": "10/10"
+      }
+    }
+  },
+  "test_hard": {
+    "trained": {
+      "right": 38,
+      "of": 40,
+      "complaints_called_query": 0,
+      "by_label": {
+        "payment": "10/10",
+        "other": "9/10",
+        "query": "9/10",
+        "unclear": "10/10"
+      }
+    },
+    "chat": {
+      "right": 33,
+      "of": 40,
+      "complaints_called_query": 0,
+      "by_label": {
+        "payment": "10/10",
+        "other": "9/10",
+        "query": "10/10",
+        "unclear": "4/10"
+      }
+    },
+    "combined": {
+      "right": 38,
+      "of": 40,
+      "complaints_called_query": 0,
+      "by_label": {
+        "payment": "10/10",
+        "other": "9/10",
+        "query": "9/10",
+        "unclear": "10/10"
+      }
+    }
+  }
+}

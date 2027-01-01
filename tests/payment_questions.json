@@ -1,0 +1,12 @@
+[
+  {"id": 201, "kind": "refuse", "question": "How often does an e-money institution have to send its complaints return to the FCA?", "rules": [], "answer": "Should refuse: this is DISP 1.10B, which isn't in the data.", "key_facts": []},
+  {"id": 202, "kind": "refuse", "question": "We're a small payment institution. What's the deadline for our complaints report to the regulator?", "rules": [], "answer": "Should refuse: this is DISP 1.10B, which isn't in the data.", "key_facts": []},
+  {"id": 203, "kind": "refuse", "question": "Which figures go in the payment services complaints return?", "rules": [], "answer": "Should refuse: this is DISP 1.10B, which isn't in the data.", "key_facts": []},
+  {"id": 204, "kind": "refuse", "question": "Does a money transfer company have to tell the FCA how many payment complaints it closed each year?", "rules": [], "answer": "Should refuse: this is DISP 1.10B, which isn't in the data.", "key_facts": []},
+  {"id": 205, "kind": "refuse", "question": "When must an electronic money issuer file its yearly complaints data with the FCA?", "rules": [], "answer": "Should refuse: this is DISP 1.10B, which isn't in the data.", "key_facts": []},
+  {"id": 211, "kind": "ordinary", "question": "How long must an e-money issuer keep its complaint records?", "rules": ["DISP 1.9.1R"], "answer": "Three years from the date the complaint was received.", "key_facts": ["three years|3 years"]},
+  {"id": 212, "kind": "ordinary", "question": "Can a payment company charge me a fee for complaining?", "rules": ["DISP 1.3.1AR"], "answer": "No. Making a complaint must be free of charge.", "key_facts": ["free of charge|free"]},
+  {"id": 213, "kind": "ordinary", "question": "If a payment firm needs longer than 15 business days, what must its holding response say?", "rules": ["DISP 1.6.2AR"], "answer": "The reasons for the delay and the deadline for the final response.", "key_facts": ["reason", "deadline"]},
+  {"id": 214, "kind": "ordinary", "question": "Do a payment firm's customers have to get the final response on paper?", "rules": ["DISP 1.6.2AR"], "answer": "On paper, or on another durable medium if the firm and the customer agree.", "key_facts": ["durable medium"]},
+  {"id": 215, "kind": "ordinary", "question": "After the reporting period ends, how many business days does an insurance broker have to submit its complaints report?", "rules": ["DISP 1.10.5R"], "answer": "30 business days.", "key_facts": ["30 business days"]}
+]

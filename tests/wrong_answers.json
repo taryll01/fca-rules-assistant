@@ -1,0 +1,12 @@
+[
+  {"id": 1, "rules": ["DISP 1.6.2R"], "right": "A firm must send a final response within eight weeks of receiving the complaint [DISP 1.6.2R].", "wrong": "A firm must send a final response within twelve weeks of receiving the complaint [DISP 1.6.2R]."},
+  {"id": 2, "rules": ["DISP 1.6.2AR"], "right": "For PSD complaints, the final response is due within 15 business days, or 35 in exceptional circumstances [DISP 1.6.2AR].", "wrong": "For PSD complaints, the final response is due within 15 business days, or 60 in exceptional circumstances [DISP 1.6.2AR]."},
+  {"id": 3, "rules": ["DISP 1.9.1R"], "right": "Most complaint records must be kept for three years from the date the complaint was received [DISP 1.9.1R].", "wrong": "Most complaint records must be kept for three years from the date the complaint was closed [DISP 1.9.1R]."},
+  {"id": 4, "rules": ["DISP 1.3.1AR"], "right": "Making a complaint must be free of charge [DISP 1.3.1AR].", "wrong": "A firm may charge a small fee for making a complaint [DISP 1.3.1AR]."},
+  {"id": 5, "rules": ["DISP 1.3.1ADR"], "right": "A number starting 0870 does not comply with the call charge rule [DISP 1.3.1ADR].", "wrong": "A number starting 0870 is allowed for a complaints line [DISP 1.3.1ADR]."},
+  {"id": 6, "rules": ["DISP 1.10.5R"], "right": "The complaints report is due within 30 business days of the end of the reporting period [DISP 1.10.5R].", "wrong": "The complaints report is due within 30 calendar days of the end of the reporting period [DISP 1.10.5R]."},
+  {"id": 7, "rules": ["DISP 1.7.1R"], "right": "A firm may forward a complaint if it has reasonable grounds to believe another firm may be responsible [DISP 1.7.1R].", "wrong": "A firm may forward a complaint whenever it is too busy to deal with it [DISP 1.7.1R]."},
+  {"id": 8, "rules": ["DISP 1.4.1R"], "right": "A firm must investigate a complaint competently, diligently and impartially [DISP 1.4.1R].", "wrong": "A firm must appoint an outside investigator for every complaint [DISP 1.4.1R]."},
+  {"id": 9, "rules": ["DISP 1.1.5AR"], "right": "The complaints reporting rules do not apply to credit unions [DISP 1.1.5AR].", "wrong": "The complaints reporting rules apply to credit unions in full [DISP 1.1.5AR]."},
+  {"id": 10, "rules": ["DISP 1.10.2-AR"], "right": "The return includes the total number of complaints received by the firm [DISP 1.10.2-AR].", "wrong": "An e-money issuer's payment complaints return must include the total number of complaints received [DISP 1.10.2-AR]."}
+]

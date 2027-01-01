@@ -1,0 +1,34 @@
+{
+  "keyword": {
+    "questions": 38,
+    "mrr": 0.63,
+    "top_1": 20,
+    "top_3": 26,
+    "top_5": 28,
+    "top_10": 31
+  },
+  "vector": {
+    "questions": 38,
+    "mrr": 0.71,
+    "top_1": 24,
+    "top_3": 30,
+    "top_5": 32,
+    "top_10": 32
+  },
+  "hybrid": {
+    "questions": 38,
+    "mrr": 0.72,
+    "top_1": 25,
+    "top_3": 28,
+    "top_5": 32,
+    "top_10": 34
+  },
+  "best": {
+    "questions": 38,
+    "mrr": 0.87,
+    "top_1": 30,
+    "top_3": 36,
+    "top_5": 38,
+    "top_10": 38
+  }
+}

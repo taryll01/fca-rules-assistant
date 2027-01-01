@@ -1,0 +1,41 @@
+# Harder invented notes for testing only: mixed topics, polite, messy or indirect. Never train on these.
+payment | we lost the wedding venue because the deposit i sent from your app never reached them
+payment | Sorry to be a pain, but the £300 I paid my plumber has gone missing and he's threatening court.
+payment | wots going on, card not working agen, had to leave my shopping at the till infront of everyone
+payment | Quick question: why did my car insurance direct debit bounce when I had the money? I'm now uninsured.
+payment | Mum is 84 and was tricked into sending £3,000 to a man on the phone. You've told her it's her own fault.
+payment | My pension is fine, but the payment you made to my bank went to an old account and I can't pay my rent.
+payment | Is it right that you charge £12 to send dollars? It wasn't on the screen when I paid and I feel cheated.
+payment | 3 weeks. THREE. for a card refund. kids have had no new school shoes
+payment | I appreciate your colleague's help, however the duplicate payment to the nursery has still not been returned and I'm short this month.
+payment | The balance on my e-money card was frozen while I was abroad and I had to sleep at the airport.
+other | The house purchase fell through as your valuation report was a month late.
+other | You've been lovely, but my transfer of the Aviva pension has dragged on since spring and I've had to delay retiring.
+other | ur advisor never showed up again. wasted my whole morning off
+other | Can you explain why my critical illness claim was refused? I told you about my condition and I can't work.
+other | I pay £40 a month for this policy and have just found out it never covered flooding. My kitchen is ruined.
+other | Dad has dementia and you let him sign up to a ten year bond. We're horrified.
+other | Is this how you treat loyal customers? New ones get 5% and I've been stuck on 1% for years without a word from you.
+other | My loan application was refused because you mixed me up with someone else, and now I can't buy the van for work.
+other | I've had to explain my husband's death to six different people in your office. It's been awful.
+other | The fund factsheet said low risk. It has dropped 30% and I'm due to retire in May.
+query | My house move completes on Friday. What's the most I can transfer in one day?
+query | sorry to bother you, wot do i need to open a junior isa
+query | My friend lost money to a scam. How can I keep my own account safe?
+query | I've just been made redundant. Can I pause my pension payments?
+query | Dad died last week. Who should I speak to about his policy?
+query | Which fee would I pay to send £500 to India?
+query | My card runs out in March. Will a new one come by itself?
+query | I know you're busy, no rush, but could you send my valuation when you get a minute?
+query | If a direct debit is wrong, how does the refund process work?
+query | I read that markets are falling. Is there a report on how my fund is invested?
+unclear | Hmm, that fee is higher than I remember.
+unclear | You said Tuesday.
+unclear | My son says I shouldn't have signed this. What do you think?
+unclear | I got two letters with different amounts on them.
+unclear | pls ring me its about the money
+unclear | I had hoped the payment would be there by today.
+unclear | It's the third adviser I've had this year.
+unclear | I don't remember agreeing to this one, but I may have forgotten.
+unclear | Is my claim being looked at? I sent it a while ago.
+unclear | Not what I was hoping for, but thanks for letting me know.

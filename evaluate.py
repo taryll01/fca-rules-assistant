@@ -6,6 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from openai import RateLimitError
 from answer import answer
 
+QUESTION_FILES = ("questions", "new_questions", "payment_questions", "final_questions")
+
 
 def ask(question, mode):
     while True:
@@ -18,6 +20,10 @@ def ask(question, mode):
 
 def score(question, mode):
     text, sources = ask(question["question"], mode)
+    return mark(question, mode, text, sources)
+
+
+def mark(question, mode, text, sources):
     refused = text.replace("’", "'").startswith("I don't know")
     if question["kind"] == "refuse":
         found = None  # there is no right rule to find
@@ -44,7 +50,7 @@ if __name__ == "__main__":
     # "python evaluate.py" tests the best search. Name others to compare: "python evaluate.py keyword vector"
     modes = sys.argv[1:] or ["best"]
     results = []
-    for name in ("questions", "new_questions"):
+    for name in QUESTION_FILES:
         with open(f"tests/{name}.json", encoding="utf-8") as file:
             questions = json.load(file)
         print(f"\n=== {name}.json")

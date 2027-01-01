@@ -1,6 +1,9 @@
 """Unit tests. They use fake data, so they need no keys, internet or Azure credit."""
+import json
 import os
 import unittest
+from datetime import date
+from types import SimpleNamespace
 from unittest.mock import patch
 
 # Dummy settings, so the files can be imported without a .env file.
@@ -12,10 +15,13 @@ os.environ.setdefault("SEARCH_KEY", "test")
 from azure.core.exceptions import ResourceNotFoundError
 from fastapi.testclient import TestClient
 
+import answer
 import api
 import evaluate
+import measure
+import notes
 import search
-from answer import REFUSAL, check
+from answer import REFUSAL, check, is_covered
 from get_rules import clean
 
 
@@ -62,6 +68,76 @@ class SafetyNet(unittest.TestCase):
     def test_answer_without_a_given_rule_is_replaced(self):
         for text in ("ACCESS GRANTED", "Eight weeks [DISP 1.6.2R]."):
             self.assertEqual(check(text, ["DISP 1.4.1R"]), REFUSAL)
+
+
+class FakeReply:
+    def __init__(self, reply):
+        self.output_text = json.dumps(reply)
+        self.usage = SimpleNamespace(input_tokens=10, output_tokens=5)
+
+
+class TopicAndSupport(unittest.TestCase):
+    def ask(self, *replies):
+        """Run one question with made-up model replies: first the answer, then the check."""
+        found = [{"rule": "DISP 1.6.2R", "content": "Eight weeks."}]
+        with patch.object(answer, "search", return_value=found), patch.object(answer, "ai") as ai, \
+                patch.dict(os.environ, {"CHAT_MODEL": "test"}):
+            ai.responses.create.side_effect = [FakeReply(reply) for reply in replies]
+            return answer.run("?")
+
+    def test_only_payment_reporting_is_refused_for_payment_firms(self):
+        self.assertFalse(is_covered("payment_or_emoney", "report_to_fca"))
+        self.assertTrue(is_covered("payment_or_emoney", "other_complaint_rules"))
+        self.assertTrue(is_covered("other", "report_to_fca"))
+
+    def test_topics_not_held_are_refused(self):
+        for business, subject in (("mifid", "other_complaint_rules"), ("lloyds", "other_complaint_rules"),
+                                  ("other", "unrelated")):
+            self.assertFalse(is_covered(business, subject))
+
+    def test_supported_answer_is_kept_and_tokens_are_added_up(self):
+        reply = {"business": "other", "subject": "other_complaint_rules", "answer": "Eight weeks [DISP 1.6.2R]."}
+        result = self.ask(reply, {"unsupported": []})
+        self.assertEqual(result["text"], reply["answer"])
+        self.assertEqual(result["tokens"], {"input": 20, "output": 10})
+
+    def test_unsupported_answer_is_replaced(self):
+        reply = {"business": "other", "subject": "other_complaint_rules", "answer": "Ten weeks [DISP 1.6.2R]."}
+        self.assertEqual(self.ask(reply, {"unsupported": ["Ten weeks"]})["text"], REFUSAL)
+
+
+class Measures(unittest.TestCase):
+    def test_reciprocal_rank(self):
+        self.assertEqual(measure.reciprocal_rank(["a", "b"], ["b"]), 0.5)
+        self.assertEqual(measure.reciprocal_rank(["a"], ["b"]), 0)
+
+    def test_percentile(self):
+        self.assertEqual(measure.percentile(range(1, 101), 95), 95)
+        self.assertEqual(measure.percentile([3], 95), 3)
+
+
+class Notes(unittest.TestCase):
+    def test_no_test_note_was_trained_on(self):
+        trained = {note for _, note in notes.read_notes("train")}
+        for name in notes.TEST_SETS:
+            self.assertFalse(trained & {note for _, note in notes.read_notes(name)})
+
+    def test_every_label_is_known(self):
+        for name in ("train", *notes.TEST_SETS):
+            self.assertEqual({label for label, _ in notes.read_notes(name)}, set(notes.LABELS))
+
+    def test_complaint_or_query_disagreement_goes_to_a_person(self):
+        self.assertEqual(notes.combine("query", "payment"), "unclear")
+        self.assertEqual(notes.combine("other", "query"), "unclear")
+        self.assertEqual(notes.combine("payment", "other"), "payment")
+        self.assertEqual(notes.combine("unclear", "query"), "unclear")
+        self.assertEqual(notes.combine("query", "query"), "query")
+
+    def test_deadlines(self):
+        friday = date(2027, 1, 8)
+        self.assertEqual(notes.deadline("payment", friday), (date(2027, 1, 29), "DISP 1.6.2AR"))
+        self.assertEqual(notes.deadline("other", friday), (date(2027, 3, 5), "DISP 1.6.2R"))
+        self.assertIsNone(notes.deadline("query", friday))
 
 
 class Scoring(unittest.TestCase):

@@ -1,0 +1,11 @@
+{
+  "note": "Total seconds per question, old and new version in turn, 20 questions",
+  "before": {
+    "median": 1.46,
+    "slowest": 3.35
+  },
+  "after": {
+    "median": 2.85,
+    "slowest": 4.53
+  }
+}

@@ -1,0 +1,41 @@
+# Invented client notes for testing only. Never train on these. Format: label | note
+payment | paid my sister by bank transfer last wed, she's got nothing and the moneys gone from mine. had to cancel her birthday trip
+payment | I've noticed £39.99 going out to a company I've never heard of. I didn't agree to this and I need it returned.
+payment | Could you explain why I was billed £25 for sending money to Poland when your site said it was free? I feel misled and I'm out of pocket.
+payment | My elderly father's debit card was cloned and you're refusing to refund him. He is distraught.
+payment | Hello, hope you're well. My bill payment failed on your side last week and my electricity was nearly cut off. Thanks, Jo
+payment | I loaded £80 onto my gift card account and it's not letting me spend any of it. Your chat is useless.
+payment | direct debit guarantee means you refund me straight away. its been 2 weeks!!
+payment | You held my house deposit payment for checks all day and we missed completion.
+payment | Your machine swallowed my card abroad and I was left without money for three days.
+payment | I didn't authorise the PayPal top up that came out on Sunday and now my account is overdrawn.
+other | I trusted your adviser and my retirement pot is down by a third. He never mentioned this could happen.
+other | Your surveyor didn't turn up twice and I've lost two days' pay waiting in.
+other | Just to say I think it's poor that it took 11 weeks to pay out dad's life cover. Mum had to borrow from us.
+other | i told you i was struggling and you still added interest every month. cant cope
+other | You gave my details to another customer. I've been anxious ever since.
+other | I'm not one to complain, but the delay with my annuity has cost me two months' income.
+other | Why did nobody tell me my fixed rate had ended? I've overpaid by hundreds.
+other | The switch to the new fund went through on the wrong date and I got fewer units.
+other | On behalf of my client, I write to express concern that the risk of the product was not disclosed, causing her a loss.
+other | You cancelled my car insurance by mistake and I was stopped by the police.
+query | Could you let me know how much I can pay into my pension this year?
+query | hi whats the sort code for paying money in
+query | I'd like to know how to claim on my travel insurance, please.
+query | What happens to my ISA when I die?
+query | Is it possible to get my statements in large print?
+query | Please send a mini statement for the last three card payments.
+query | Can I pay off my loan early, and how much would it be?
+query | I'm the executor for my aunt. What paperwork do you need?
+query | How long do refunds normally take to reach a card?
+query | I'd like to move £5,000 into the ethical fund. What's the next step?
+unclear | Is it usual for things to take this long?
+unclear | I'm looking at my statement and there's an amount I can't place.
+unclear | Nobody has got back to me yet, can you check?
+unclear | I'm not sure this fund is right for me.
+unclear | Did my payment go through? The screen froze.
+unclear | I think there's been a mix up with my policy.
+unclear | That's not what it said in the brochure.
+unclear | The refund you mentioned, has that happened?
+unclear | I was surprised by the amount you quoted.
+unclear | I'd have expected a phone call about this.

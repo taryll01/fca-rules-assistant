@@ -6,3 +6,6 @@ azure-search-documents
 fastapi
 uvicorn
 httpx
+streamlit
+scikit-learn
+joblib

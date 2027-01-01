@@ -1,0 +1,10 @@
+{
+  "accuracy": {
+    "questions": "25/25",
+    "new_questions": "10/10",
+    "payment_questions": "10/10",
+    "final_questions": "10/10"
+  },
+  "tokens_per_question": 2872,
+  "usd_per_1000_questions": 1.31
+}

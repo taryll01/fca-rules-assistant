@@ -1,0 +1,9 @@
+{
+  "accuracy": {
+    "questions": "72/75",
+    "new_questions": "27/30",
+    "payment_questions": "18/30"
+  },
+  "tokens_per_question": 2295,
+  "usd_per_1000_questions": 1.08
+}

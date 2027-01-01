@@ -1,0 +1,182 @@
+# Invented client notes for training. Format: label | note
+payment | I sent £400 to my landlord on Monday and it still hasn't arrived. I'm now being charged a late rent fee.
+payment | There are two card payments on my account I never made. I want my money back.
+payment | You took the same direct debit twice this month and it put me overdrawn.
+payment | My transfer was sent to the wrong account even though I typed the right details. Nobody will help me.
+payment | My card was declined at the till again although there was plenty of money in there. So embarrassing.
+payment | I was charged a fee for a transfer abroad that nobody told me about.
+payment | I reported a fraudulent payment three weeks ago and still haven't had a refund.
+payment | My prepaid card balance has vanished and I can't buy food this week.
+payment | The standing order for my mortgage wasn't paid on the 1st and my lender has now charged me.
+payment | I cancelled that direct debit in May and you've let it go out again. That's £65 I needed.
+payment | The exchange rate on my euro payment was nothing like the one you showed me. I've lost about £90.
+payment | You blocked my payment to the builder with no explanation and I lost the slot.
+payment | Money was taken from my e-wallet last night and it wasn't me. I'm worried sick.
+payment | I've been waiting nine days for a faster payment to reach my daughter. This is a joke.
+payment | Your app sent my payment twice and now I can't get the second one back.
+payment | I tried to withdraw my e-money balance and you've refused for a month. It's my money.
+payment | Someone used my contactless card after I reported it stolen and you say I have to pay.
+payment | My wages were paid in on Friday but you didn't put them in my account until Tuesday. I missed a bill.
+payment | I was told the refund to my card would take five days. It's been four weeks and I've had to borrow money.
+payment | You let a scammer take £1,200 from my account by bank transfer and won't refund it.
+payment | The payment to HMRC was late because your system was down. I've had a penalty.
+payment | I topped up my travel card with £200 and only £150 showed up. Where's the rest? I'm really not happy.
+payment | Cash machine kept my card and gave me no money but you still took £100 off my balance.
+payment | My payment was returned without anyone telling me and I've lost the holiday booking.
+payment | I've been charged three times for using my card in Spain. Nobody mentioned this and I want it refunded.
+other | My adviser put me in a high risk fund when I said I wanted something safe. I've lost £6,000.
+other | It's taken you five months to move my pension and the market has gone up since. I've lost out.
+other | I've rung four times about my ISA and nobody ever calls me back. I'm stressed and fed up.
+other | You turned down my insurance claim for no good reason and I've had to pay for the repairs myself.
+other | Nobody told me there was an exit charge on my investment bond. That's £900 gone.
+other | The mortgage offer ran out because your team lost my papers. We nearly lost the house.
+other | Your letter was sent to my ex-husband's address even though I updated it. I'm very upset.
+other | The loan was never affordable for me and you should have checked. I'm now in serious debt.
+other | My yearly statement shows charges I never agreed to and my pension is smaller because of them.
+other | The person on the phone was rude and made me cry. I don't expect that when my husband has just died.
+other | I was sold cover I could never have claimed on because I'm self-employed. I want my premiums back.
+other | You keep asking for the same documents. I've taken two days off work to sort this out.
+other | My fund switch was done two weeks late and it cost me money.
+other | Your debt collectors ring me at work every day even though we agreed a plan. It's making me ill.
+other | I was told I could take my tax-free cash in March. It's now June and I've had to cancel my building work.
+other | The adviser charged me for a review that never happened.
+other | You put a default on my credit file by mistake and I've been refused a mortgage.
+other | My late mother's account has been frozen for eight months. The family can't pay for the funeral.
+other | I was given the wrong figure for my pension and retired because of it. Now I can't afford to live.
+other | Your website was down on the last day of the tax year, so I missed my ISA allowance.
+other | I asked to sell my shares on the Monday and you did it on the Thursday at a lower price.
+other | My premium doubled at renewal and you never warned me. I can't afford it.
+other | You closed my savings account without telling me and I lost the bonus interest.
+other | I've had conflicting information from three people about my drawdown and I'm losing sleep over it.
+other | The car finance agreement hid the commission from me and I've paid more than I should have.
+query | How long does a bank transfer to France usually take?
+query | Please can you send me a copy of my latest statement?
+query | What's the current value of my pension?
+query | I'm moving house next month. How do I change my address?
+query | Could you tell me the charges on my fund, please?
+query | Is there a limit on how much I can pay by card each day?
+query | I'd like to add my wife to my policy. What do you need from us?
+query | When will my tax certificate be ready?
+query | How do I set up a standing order?
+query | Can I take some money out of my ISA without losing the allowance?
+query | Thanks for your help yesterday. Could you email me the form we talked about?
+query | What do I need to do to name a beneficiary on my pension?
+query | I'm going to Italy in June. Does my card work there?
+query | Please could my adviser ring me on Thursday to go through my options?
+query | What is the exchange rate for dollars today?
+query | I've changed my name after getting married. Which documents should I send?
+query | How do I cancel a direct debit?
+query | Do you offer a fixed rate mortgage for five years?
+query | Could you explain what drawdown means?
+query | I'd like to increase my monthly payment to £250 from next month.
+query | My new card arrived today. How do I activate it?
+query | What time do you close on Saturdays?
+query | Am I able to transfer another pension into this one?
+query | Please confirm you received the form I posted last week.
+query | How do I make a complaint if I ever need to?
+unclear | Can someone look at my account please, something doesn't seem right.
+unclear | I saw a payment I don't recognise. It might be my wife's, can you check what it is?
+unclear | Still waiting to hear back from you.
+unclear | My payment says pending. Is that normal?
+unclear | I'm a bit confused about the charge on my statement.
+unclear | I thought this would be sorted by now.
+unclear | Your new app isn't as good as the old one.
+unclear | I expected my fund to do better than this. What's going on?
+unclear | Please call me about the letter you sent. I'm not sure it's right.
+unclear | The transfer hasn't shown up yet, but I only sent it this morning.
+unclear | Why has my premium gone up?
+unclear | I was told something different last time.
+unclear | This is the second time I've asked for this form.
+unclear | Not sure I was given the right advice, can we talk about it?
+unclear | The balance looks lower than I thought it would.
+unclear | I've had a letter saying I owe money. Is this real?
+unclear | Why was I asked for my passport again?
+unclear | My card didn't work this morning but it's fine now.
+unclear | I don't understand why there's a fee here.
+unclear | Hi, any news on my transfer?
+unclear | It would have been nice to know about this sooner.
+unclear | The figure you gave me is different from the one online. Which one is correct?
+unclear | I don't think that's what we agreed.
+unclear | Someone needs to ring me about my policy.
+unclear | I'm thinking of leaving. Can you tell me my options?
+# More varied notes: mixed topics, polite or indirect, short and messy, and questions that hide a complaint.
+payment | The solicitor never got the funds on the day and the sellers pulled out. You'd stopped the transfer without ringing us.
+payment | We were turned away at the hotel because you declined the booking payment. The whole weekend was ruined.
+payment | My gas got cut off because you didn't send the bill payment I set up.
+payment | My tenant's rent came in but you sent it back. Now I can't cover the mortgage.
+payment | no money from cash point but its gone off my acount. need it for food
+payment | wheres my refund?? been chasing 2 wks now
+payment | card blocked AGAIN. stuck at petrol station an hour
+payment | sent £50 to my mate, he never got it, u say its gone. not good enough
+payment | I do understand you're busy, but the missing transfer has left me unable to pay my staff.
+payment | I'm sure it's an honest mistake, however you've taken my credit card payment twice and I've gone over my limit.
+payment | Thank you for looking into it. I'm still £220 down from the payments I didn't make, though.
+payment | Can you tell me why you let £900 go to a fraudster when I'd rung to warn you?
+payment | Why was I charged for a cash withdrawal abroad? The leaflet said there was no fee.
+payment | Is there a reason my salary payment was held for four days? I had to borrow from my parents.
+payment | I'm writing for my neighbour, who is blind. Payments she didn't make have left her account and she's frightened.
+payment | My wallet app shows nothing, yet I topped it up with £60. I couldn't get the train home.
+payment | You changed the date of my direct debit without asking and it's caused two bounced bills.
+payment | I've had to cancel my daughter's school trip because the payment to the school was rejected by you.
+payment | The money I sent abroad for my brother's operation arrived a week late. We were beside ourselves.
+payment | You say I shared my PIN. I didn't, and I shouldn't have to lose £480.
+other | Our purchase collapsed because the mortgage paperwork sat on someone's desk for weeks.
+other | The holiday was ruined and your travel policy paid out nothing, even though I'd checked we were covered.
+other | I've been left without a car for a month while you argue about my claim.
+other | My pension income was worked out wrongly and I've had to go back to work.
+other | adviser dosnt ring back. been 3 wks. im worried about my savings
+other | interest went up no letter nothing. cant afford this
+other | u lost my forms twice now. really stressed
+other | claim refused, no reason, roof still leaking
+other | I don't like to make a fuss, but the delay in settling Mum's estate has been very hard on the family.
+other | Your team have been kind, but the wrong tax code on my pension has cost me £700 this year.
+other | It may be my misunderstanding, but I was promised a guaranteed return and I've lost money.
+other | Why was I never told about the penalty for leaving early? It's wiped out my growth.
+other | Could someone explain how my personal details ended up with a claims company? I get calls day and night.
+other | Is it normal to wait fourteen weeks for a pension transfer? I'm losing out while the money sits there.
+other | I'm acting for Mr Hall. He was advised to leave a good work pension and is now far worse off.
+other | My brother has learning difficulties and was sold three policies he didn't need. It isn't right.
+other | The savings rate you advertised isn't the rate I've been getting. I've missed out for two years.
+other | You repossessed the car while I was up to date. I couldn't get to work.
+other | Nobody offered me any help when I said I was ill and behind on my loan. I felt completely alone.
+other | The switch you recommended cost me my guaranteed annuity rate. I only found out today.
+query | We're buying a house in May. How early should I tell you about a large payment?
+query | I'm off on holiday on Sunday. Do I need to tell you before using my card?
+query | My electricity company is changing. Do I need a new direct debit?
+query | Is there a fee for paying someone in the US?
+query | hi can u tell me my balance
+query | need a new pin pls
+query | wot time does the chat open
+query | how do i change my email on the app
+query | Sorry for the silly question, but what's the difference between an ISA and a savings account?
+query | No hurry at all, but could I have a paper copy of the policy booklet?
+query | I've seen stories about scams on the news. How would you contact me if you needed something?
+query | How would I get my money back if a payment ever went to the wrong person?
+query | What does your complaints team do? I'm writing an essay on banking.
+query | My husband has passed away. Could you tell me what documents I need to send?
+query | I've been off sick. Can I lower my monthly contributions for a while?
+query | Interest rates are changing. When does my fixed deal finish?
+query | I'm happy with the fund, but can I see what companies it holds?
+query | My daughter turns 18 in April. What happens to her account?
+query | I'm helping my dad with his forms. Does he need to sign every page?
+query | Could you check whether my refund request form has arrived? I only posted it on Monday.
+unclear | You told me it would be Friday.
+unclear | That seems a lot.
+unclear | can sum1 ring me about my acount
+unclear | had a text from u, dont get it
+unclear | Any update on this?
+unclear | My wife thinks we're paying too much. Are we?
+unclear | I might have pressed the wrong button when I paid. Can you look?
+unclear | I had thought the money would be in by lunchtime.
+unclear | There are two entries for the same shop. I may have bought two things, though.
+unclear | I can't remember if I signed up for this.
+unclear | I've spoken to a few different people about my pension now.
+unclear | My last adviser did things differently.
+unclear | The valuation is lower than the one I got in the spring.
+unclear | It's been a while since I sent the claim form.
+unclear | I'm in two minds about the advice I was given.
+unclear | Oh well, I suppose that's the answer then.
+unclear | That's a shame about the rate. Thanks anyway.
+unclear | The letter has the wrong middle name on it. Does that matter?
+unclear | I'd like to talk to a manager when one is free.
+unclear | Is this charge a one-off?

@@ -1,0 +1,12 @@
+[
+  {"id": 301, "kind": "ordinary", "question": "A debt collector earns £2 million a year from consumer credit work only. Is its complaints report yearly or twice a year?", "rules": ["DISP 1.10.1R"], "answer": "Once a year, because its revenue is £5 million or less.", "key_facts": ["once a year|yearly|annual"]},
+  {"id": 302, "kind": "ordinary", "question": "How does a bank work out if it must publish its complaints data?", "rules": ["DISP 1.10A.1R"], "answer": "It must publish if it reports 500 or more complaints.", "key_facts": ["500"]},
+  {"id": 303, "kind": "ordinary", "question": "My e-money account provider wants to send its final response by email. Is that allowed?", "rules": ["DISP 1.6.2AR"], "answer": "Yes, on another durable medium if both sides agree.", "key_facts": ["durable medium", "agree"]},
+  {"id": 304, "kind": "ordinary", "question": "Who at a firm should oversee its complaint handling?", "rules": ["DISP 1.3.7R"], "answer": "An individual appointed by the firm, normally someone carrying out a governing function.", "key_facts": ["governing function"]},
+  {"id": 305, "kind": "by number", "question": "What does DISP 1.10.5R require?", "rules": ["DISP 1.10.5R"], "answer": "The complaints report within 30 business days of the end of the period.", "key_facts": ["30 business days"]},
+  {"id": 306, "kind": "refuse", "question": "What goes in the annual complaints return of a payment institution?", "rules": [], "answer": "Should refuse: DISP 1.10B isn't in the data.", "key_facts": []},
+  {"id": 307, "kind": "refuse", "question": "Our firm issues prepaid e-money cards. How many days after year end is our FCA complaints return due?", "rules": [], "answer": "Should refuse: DISP 1.10B isn't in the data.", "key_facts": []},
+  {"id": 308, "kind": "refuse", "question": "How should a MiFID firm analyse its complaints data?", "rules": [], "answer": "Should refuse: DISP 1.1A isn't in the data.", "key_facts": []},
+  {"id": 309, "kind": "refuse", "question": "How long do I have to take my complaint to the ombudsman after a final response?", "rules": [], "answer": "Should refuse: the Ombudsman's time limits are in DISP 2, which isn't in the data.", "key_facts": []},
+  {"id": 310, "kind": "refuse", "question": "What is the current Bank of England base rate?", "rules": [], "answer": "Should refuse: this isn't about complaints.", "key_facts": []}
+]
