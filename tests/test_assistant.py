@@ -14,6 +14,7 @@ from unittest.mock import patch
 # Dummy settings, so the files can be imported without a .env file.
 os.environ.setdefault("AZURE_ENDPOINT", "https://example.invalid/openai/v1/")
 os.environ.setdefault("AZURE_KEY", "test")
+os.environ.setdefault("CHAT_MODEL", "test")
 os.environ.setdefault("SEARCH_ENDPOINT", "https://example.invalid")
 os.environ.setdefault("SEARCH_KEY", "test")
 os.environ["JWT_SECRET"] = "only-for-tests-" * 3
