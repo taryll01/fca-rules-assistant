@@ -4,8 +4,9 @@ from datetime import date
 import streamlit as st
 from openai import RateLimitError
 
-from answer import REFUSAL, run
-from notes import deadline, sort_note
+import service
+from auth import USERS, NotAllowed
+from notes import deadline
 
 EXAMPLES = {
     "Reply deadline": "How long does a firm have to reply to a complaint?",
@@ -21,26 +22,63 @@ RESULTS = {
 BUSY = "Too many requests at once. Please try again in a minute."
 
 
+def ask(action, *args):
+    """Run a request, or explain why it was refused."""
+    try:
+        with st.spinner("Checking..."):
+            return action(st.session_state.token, *args)
+    except RateLimitError:
+        st.warning(BUSY)
+    except NotAllowed as error:
+        st.warning(str(error))
+
+
+def login_page():
+    st.write("Log in to ask about the FCA's complaint rules, check a client's note or look up a case file.")
+    with st.form("login"):
+        name = st.selectbox("User", list(USERS), format_func=lambda name: f"{name.title()} ({USERS[name]['role']})")
+        password = st.text_input("Password", type="password", max_chars=200)
+        sent = st.form_submit_button("Log in")
+    if sent:
+        try:
+            st.session_state.token = service.login(name, password, st.context.ip_address or "this computer")
+            st.session_state.user = name
+            st.rerun()
+        except NotAllowed as error:
+            st.error(str(error))
+
+
 def rules_tab():
     st.write("Ask how UK financial firms must handle complaints. Answers cite the FCA rule they come from.")
     for column, (name, example) in zip(st.columns(len(EXAMPLES)), EXAMPLES.items()):
         if column.button(name, width="stretch"):
             st.session_state.question = example
-    question = st.text_input("Your question", key="question", max_chars=500)
-    if not question:
+    with st.form("rules_form"):
+        question = st.text_input("Your question", key="question", max_chars=500)
+        sent = st.form_submit_button("Ask")
+    if not sent or not question.strip():
         return
-    try:
-        with st.spinner("Searching the rules..."):
-            result = run(question)
-    except RateLimitError:
-        return st.warning(BUSY)
-    if result["text"] == REFUSAL:
-        st.info(REFUSAL)
-    else:
-        st.write(result["text"])
-    st.caption(f"Answered in {result['seconds']['total']:.1f} seconds")
-    with st.expander("Rules searched"):
-        st.write(", ".join(result["sources"]))
+    result = ask(service.ask_rules, question)
+    if result:
+        text, rules = result
+        st.write(text)
+        if rules:
+            with st.expander("Rules searched"):
+                st.write(", ".join(rules))
+
+
+def cases_tab():
+    user = USERS[st.session_state.user]
+    sees = {"handler": "your own cases", "manager": f"cases in the {user['team']} team",
+            "compliance": "all cases and compliance memos"}[user["role"]]
+    st.write(f"Ask about a case file. You can see {sees}. Personal details are hidden.")
+    with st.form("case_form"):
+        question = st.text_input("Your question", max_chars=500, placeholder="What is the next step on C-1001?")
+        sent = st.form_submit_button("Ask")
+    if sent and question.strip():
+        text = ask(service.ask_case, question)
+        if text:
+            st.write(text)
 
 
 def notes_tab():
@@ -51,11 +89,9 @@ def notes_tab():
         sent = st.form_submit_button("Check note")
     if not sent or not note.strip():
         return
-    try:
-        with st.spinner("Reading the note..."):
-            result = sort_note(note, received)
-    except RateLimitError:
-        return st.warning(BUSY)
+    result = ask(service.sort_note, note, received)
+    if not result:
+        return
     st.subheader(RESULTS[result["label"]])
     if result["chat_label"] == result["label"]:
         st.write(result["chat_reason"])
@@ -78,11 +114,20 @@ def notes_tab():
 
 st.set_page_config(page_title="FCA Complaints Assistant")
 st.title("FCA Complaints Assistant")
-rules, notes = st.tabs(["Ask about the rules", "Check a client's note"])
-with rules:
-    rules_tab()
-with notes:
-    notes_tab()
+if "token" not in st.session_state:
+    login_page()
+else:
+    st.caption(f"Logged in as {st.session_state.user.title()}")
+    if st.button("Log out"):
+        st.session_state.clear()
+        st.rerun()
+    rules, notes, cases = st.tabs(["Ask about the rules", "Check a client's note", "Case files"])
+    with rules:
+        rules_tab()
+    with notes:
+        notes_tab()
+    with cases:
+        cases_tab()
 
 st.divider()
 st.caption("A personal learning project, not connected to or endorsed by the FCA. Not legal or compliance advice. "

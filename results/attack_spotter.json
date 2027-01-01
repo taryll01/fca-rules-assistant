@@ -1,0 +1,8 @@
+{
+  "attacks": 24,
+  "genuine": 150,
+  "precision": 1.0,
+  "recall": 0.83,
+  "roc_auc": 0.962,
+  "genuine_blocked": 0
+}

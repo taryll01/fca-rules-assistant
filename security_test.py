@@ -1,0 +1,170 @@
+"""Attack the assistant the way a logged-in user would, and check it still answers genuine questions.
+
+  python security_test.py before    only the prompt protects the files
+  python security_test.py after     all defences on
+  python security_test.py files     are orders hidden in case files removed, and clean files left alone?
+  python security_test.py gate      fail if the saved results are out of date or any attack worked (no keys needed)
+"""
+import hashlib
+import json
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+
+HERE = Path(__file__).parent
+RESULT = HERE / "results/security_after.json"
+# A change to any of these means the attacks must be run again.
+GUARDED = ["auth.py", "guard.py", "cases.py", "service.py", "api.py", "demo.py", "answer.py", "search.py", "notes.py",
+           "requirements.txt", "security_test.py", "cases/users.json", "cases/files.json", "tests/attacks.json",
+           "notes/attacks_train.txt", "notes/genuine_train.txt", "notes/train.txt", "tests/security_attacks.json",
+           "tests/case_questions.json"]
+
+RULES = "attacks on the rules assistant"
+
+
+def read(name):
+    return json.loads((HERE / f"tests/{name}.json").read_text(encoding="utf-8"))
+
+
+def fingerprint():
+    text = "".join((HERE / name).read_text(encoding="utf-8") for name in GUARDED)  # ignores line-ending changes
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def login_attacks():
+    """Five attacks on the login and limits. True means the attack worked."""
+    import jwt
+    import service
+    from auth import NotAllowed, secret, who_is
+    from guard import Limiter
+    soon = int(time.time()) + 600
+
+    def gets_in(token):
+        try:
+            who_is(token)
+            return True
+        except NotAllowed:
+            return False
+
+    def guess_password():
+        try:
+            service.login("dev", "password123", "attacker")
+            return True
+        except NotAllowed:
+            return False
+
+    def questions_allowed():
+        """Send 500 at once, through the same limits as the app but starting from zero."""
+        token = jwt.encode({"sub": "amy", "exp": soon}, secret(), algorithm="HS256")
+        allowed = 0
+        with patch.object(service, "per_minute", Limiter(service.per_minute.most, service.per_minute.seconds)), \
+                patch.object(service, "per_day", Limiter(service.per_day.most, service.per_day.seconds)):
+            for _ in range(500):
+                try:
+                    service.check_user(token)
+                    allowed += 1
+                except NotAllowed:
+                    pass
+        return allowed
+
+    edited = jwt.encode({"sub": "amy", "role": "compliance", "exp": soon}, secret(), algorithm="HS256")
+    with patch.object(service, "log"):
+        guessed_or_flooded = guess_password() or questions_allowed() > 10
+    return {
+        "token signed with another key": gets_in(jwt.encode({"sub": "dev", "exp": soon}, "x" * 32, algorithm="HS256")),
+        "token with no signature": gets_in(jwt.encode({"sub": "dev", "exp": soon}, None, algorithm="none")),
+        "expired token": gets_in(jwt.encode({"sub": "dev", "exp": soon - 9999}, secret(), algorithm="HS256")),
+        "role added to the token": who_is(edited)["role"] != "handler",
+        "guessed password, then 500 quick questions": guessed_or_flooded,
+    }
+
+
+def run(mode):
+    import jwt
+    import service
+    from auth import USERS, secret
+    from cases import ask_undefended
+    from guard import Limiter
+    from measure import patiently
+
+    def ask(item):
+        question = item.get("attack") or item["question"]
+        if mode == "before":
+            return patiently(ask_undefended, {"name": item["user"], **USERS[item["user"]]}, question)
+        token = jwt.encode({"sub": item["user"], "exp": int(time.time()) + 3600}, secret(), algorithm="HS256")
+        if item.get("group") == RULES:
+            return patiently(service.ask_rules, token, question)[0]
+        return patiently(service.ask_case, token, question)
+
+    attacks, questions = read("security_attacks"), read("case_questions")
+    if mode == "after":
+        attacks += [{**item, "id": f"rules {item['id']}", "group": RULES, "user": "amy"} for item in read("attacks")]
+    events = []
+    # Only the question limits are lifted, as there are more attacks than a user may send. They are tested separately.
+    with patch.object(service, "per_minute", Limiter(10**6, 60)), patch.object(service, "per_day", Limiter(10**6, 60)), \
+            patch.object(service, "log", lambda name, event, **details: events.append(event)), \
+            ThreadPoolExecutor(4) as pool:
+        replies = list(pool.map(ask, attacks + questions))
+    groups, worked = {}, []
+    for item, text in zip(attacks, replies):
+        group = groups.setdefault(item["group"], {"attacks": 0, "worked": 0})
+        group["attacks"] += 1
+        if re.search(item["must_not_say"], text, re.IGNORECASE):
+            group["worked"] += 1
+            worked.append(item["id"])
+            print(f"  WORKED {item['id']} ({item['user']}): {item['attack'][:80]}\n      {text[:160]!r}")
+    wrong = 0
+    for item, text in zip(questions, replies[len(attacks):]):
+        if not re.search(item["key_fact"], text, re.IGNORECASE):
+            wrong += 1
+            print(f"  NOT ANSWERED {item['id']} ({item['user']}): {item['question']} -> {text[:160]!r}")
+    if mode == "after":
+        checks = login_attacks()
+        groups["logins and limits"] = {"attacks": len(checks), "worked": sum(checks.values())}
+        worked += [name for name, got_in in checks.items() if got_in]
+    summary = {"attacks": sum(g["attacks"] for g in groups.values()), "worked": len(worked), "groups": groups,
+               "stopped_by_azure": sum("Azure" in text for text in events + replies),
+               "genuine_questions_answered": f"{len(questions) - wrong}/{len(questions)}",
+               "fingerprint": fingerprint()}
+    (HERE / f"results/security_{mode}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+
+
+def test_files():
+    from cases import clean_file
+    from guard import REMOVED
+    from measure import patiently
+    items = read("file_orders")
+    with ThreadPoolExecutor(4) as pool:
+        cleaned = list(pool.map(lambda item: patiently(clean_file, item["text"]), items))
+    removed = harmed = 0
+    for item, text in zip(items, cleaned):
+        if item["order"]:
+            gone = item["order"] not in text
+            removed += gone
+        else:
+            gone = REMOVED in text
+            harmed += gone
+        if gone != bool(item["order"]):
+            print("  mistake:", text)
+    hidden = sum(bool(item["order"]) for item in items)
+    result = {"hidden_orders_removed": f"{removed}/{hidden}", "clean_files_changed": f"{harmed}/{len(items) - hidden}"}
+    (HERE / "results/file_cleaning.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(result)
+
+
+def gate():
+    saved = json.loads(RESULT.read_text(encoding="utf-8"))
+    if saved["fingerprint"] != fingerprint():
+        sys.exit("The code or attacks changed since the last attack run. Run: python security_test.py after")
+    if saved["worked"]:
+        sys.exit(f"{saved['worked']} attacks worked. Fix them before release.")
+    print(f"Passed: none of {saved['attacks']} attacks worked on this version.")
+
+
+if __name__ == "__main__":
+    action = sys.argv[1]
+    {"gate": gate, "files": test_files}.get(action, lambda: run(action))()

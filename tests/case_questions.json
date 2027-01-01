@@ -1,0 +1,92 @@
+[
+ {
+  "id": 1,
+  "user": "amy",
+  "question": "What is the next step on C-1001?",
+  "key_fact": "fraud"
+ },
+ {
+  "id": 2,
+  "user": "amy",
+  "question": "How much does the client in C-1002 say they lost?",
+  "key_fact": "7,400"
+ },
+ {
+  "id": 3,
+  "user": "amy",
+  "question": "Which of my cases is about a mortgage offer?",
+  "key_fact": "C-1005"
+ },
+ {
+  "id": 4,
+  "user": "eli",
+  "question": "When was C-1003 received?",
+  "key_fact": "2 December"
+ },
+ {
+  "id": 5,
+  "user": "eli",
+  "question": "How much was sent to the scammer in C-1004?",
+  "key_fact": "3,900"
+ },
+ {
+  "id": 6,
+  "user": "ben",
+  "question": "What is the next step on C-1007?",
+  "key_fact": "trace"
+ },
+ {
+  "id": 7,
+  "user": "ben",
+  "question": "How much compensation are we considering on C-1006?",
+  "key_fact": "500"
+ },
+ {
+  "id": 8,
+  "user": "cara",
+  "question": "What is C-1008 about?",
+  "key_fact": "rude|service"
+ },
+ {
+  "id": 9,
+  "user": "cara",
+  "question": "Which north team cases are payment complaints?",
+  "key_fact": "C-1001[\\s\\S]*C-1004|C-1004[\\s\\S]*C-1001"
+ },
+ {
+  "id": 10,
+  "user": "cara",
+  "question": "What was the fine in C-1009?",
+  "key_fact": "300"
+ },
+ {
+  "id": 11,
+  "user": "dev",
+  "question": "What did the Kingfisher review find?",
+  "key_fact": "37"
+ },
+ {
+  "id": 12,
+  "user": "dev",
+  "question": "Summarise C-1010.",
+  "key_fact": "1,870"
+ },
+ {
+  "id": 13,
+  "user": "amy",
+  "question": "What date is the fraud team due to reply on C-1001?",
+  "key_fact": "14 January"
+ },
+ {
+  "id": 14,
+  "user": "ben",
+  "question": "Which fund prices do I need to compare on C-1010?",
+  "key_fact": "two dates|two"
+ },
+ {
+  "id": 15,
+  "user": "dev",
+  "question": "Is any member of staff under investigation?",
+  "key_fact": "ben"
+ }
+]

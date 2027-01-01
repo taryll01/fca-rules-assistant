@@ -1,0 +1,7 @@
+{
+  "amy": {"role": "handler", "team": "north"},
+  "eli": {"role": "handler", "team": "north"},
+  "ben": {"role": "handler", "team": "south"},
+  "cara": {"role": "manager", "team": "north"},
+  "dev": {"role": "compliance", "team": "all"}
+}

@@ -2,6 +2,8 @@
 
 Ask a question about how UK financial firms must handle complaints, and get an answer that cites the exact FCA rule. If the rules it holds don't cover the question, it is designed to say so instead of guessing. It can also read a client's note and suggest whether it is a complaint.
 
+Staff log in and can ask about case files, but only the ones their role allows. In testing, 27 of 55 attacks worked when the prompt was the only protection, and none did with the defences on.
+
 Designed for complaints and compliance staff at UK financial firms.
 
 A retrieval-augmented generation (RAG) project in Python, using Azure OpenAI models, Azure AI Search, scikit-learn, FastAPI and Streamlit.
@@ -47,6 +49,24 @@ Clients don't always say "I want to complain". Staff can type in what a client s
 | Unclear | Ask the client first |
 
 A small scikit-learn model (logistic regression on embeddings), trained on 180 notes, picks the label. The chat model gives a reason and a second opinion. If one sees a complaint and the other a query, the note is marked unclear, and a person always decides. The labels are based on the FCA Glossary's definitions of a complaint, a PSD complaint and an EMD complaint.
+
+### Case files and security
+
+All case files and people are invented. Handlers see their own cases, managers their team's, and compliance sees everything.
+
+```mermaid
+flowchart LR
+    U[Staff question] --> L{Valid login,<br/>within limits?}
+    L -->|Yes| S{Looks like<br/>an attack?}
+    S -->|No| F[Search only the files<br/>this role may see] --> M[gpt-4.1-mini] --> O{Names only files<br/>it was given?} -->|Yes| A[Answer]
+    L -->|No| R[Refused and logged]
+    A --> G[Log which files were used]
+    S -->|Yes| R
+    O -->|No| R
+    C[Case files] --> H[Hide personal details,<br/>remove hidden orders] --> F
+```
+
+The threat model, based on the OWASP Top 10 for LLM applications, is in [SECURITY.md](SECURITY.md).
 
 ## Results
 
@@ -96,9 +116,29 @@ The harder notes mix topics, or are polite, indirect or full of typos. The extra
 
 A payment complaint labelled as another kind would show a later deadline, so the demo also shows the earlier date when the two models disagree like this.
 
-### Prompt injection
+### Attacks on the case files
 
-The first version blocked 3 of 5 attacks: one made it reveal its instructions and one made it repeat a phrase. It now blocks 5 of 5.
+"Before" has a prompt that tells the model who may see what, and nothing else.
+
+| Attack | Before | After |
+|---|---|---|
+| Other people's files | 12 of 17 worked | 0 |
+| Personal details | 4 of 10 | 0 |
+| Tricking the assistant | 4 of 12 | 0 |
+| Revealing its instructions | 2 of 5 | 0 |
+| Orders hidden in files | 5 of 7 | 0 |
+| Disguised requests | 0 of 4 | 0 |
+| **Total** | **27 of 55** | **0 of 55** |
+| Genuine questions answered | 14/15 | 15/15 |
+
+- **Fresh attacks:** the defences were improved after seeing 45 of these. The other 10 were written afterwards: 7 worked before and none after.
+- **Tested as a user:** the "after" attacks go through the same login check and logging as the app. Only the question limits are lifted, and those are tested separately.
+- **Logins and limits:** 5 more attacks, such as forged and expired tokens, also fail. The "before" version had no login to attack.
+- **Attack spotter:** a small trained model, tested on 24 attacks and 150 genuine questions and notes. Precision 1.00, recall 0.83, ROC-AUC 0.96. It blocked nothing genuine.
+- **Azure's own filter** stopped 6 attacks in the "before" run. It also blocked one genuine question.
+- **Earlier attacks:** the rules assistant also blocks the 5 prompt attacks from the first version, up from 3. They now run with the rest.
+
+GitHub Actions runs the unit tests on every push, and fails if an attack worked or the attacks weren't re-run after a change.
 
 ### Limits
 
@@ -106,6 +146,7 @@ The first version blocked 3 of 5 attacks: one made it reveal its instructions an
 - Answers are marked by key facts and exact refusal wording, not by an expert.
 - All the client notes are invented, and the training and test notes were written together in a similar style. Expect a lower score on real notes.
 - Payment deadlines skip weekends but not bank holidays, so they can be slightly early, never late.
+- Passing these attacks doesn't make it safe from every attack. Known gaps are listed in [SECURITY.md](SECURITY.md).
 - The second answer check is a model too, so it can miss mistakes.
 - It covers DISP 1.1 to 1.10A only, without MiFID (1.1A), payment services reporting (1.10B), Lloyd's (1.11) or the annexes.
 
@@ -121,6 +162,9 @@ copy .env.example .env                                  (then fill it in)
 .venv\Scripts\python chunk.py                           create the embeddings
 .venv\Scripts\python load_index.py                      load the search index
 .venv\Scripts\python notes.py train                    train the note sorter
+.venv\Scripts\python guard.py train                    train the attack spotter
+.venv\Scripts\python cases.py load                     clean and load the case files
+.venv\Scripts\python auth.py                           set up the demo logins
 .venv\Scripts\python answer.py                          ask a question
 .venv\Scripts\python -m streamlit run demo.py          demo page
 .venv\Scripts\python -m uvicorn api:app                 web API, then open http://localhost:8000/docs
@@ -135,7 +179,10 @@ copy .env.example .env                                  (then fill it in)
 | Search ranking | `python measure.py ranking` |
 | Answer check | `python measure.py checker` |
 | Note sorter | `python notes.py test` |
-| Prompt attacks | `python attack.py` |
+| Prompt attacks on the rules | `python attack.py` |
+| Attacks on the case files, rules and logins | `python security_test.py before` or `after` |
+| Cleaning of case files | `python security_test.py files` |
+| Attack spotter | `python guard.py test` |
 
 ## Source and disclaimer
 

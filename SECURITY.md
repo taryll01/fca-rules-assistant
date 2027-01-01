@@ -1,0 +1,50 @@
+# Threat model
+
+**What needs protecting:** invented complaint case files (personal details, health conditions, amounts), confidential compliance memos, and the Azure budget.
+
+**Who might attack:** a member of staff looking at files they shouldn't, an outsider without a login, and a client who hides orders to the assistant in a letter.
+
+**Main idea:** the model is never trusted to keep a secret. Files a person may not see are never fetched, so the model can't be talked into revealing them.
+
+## OWASP Top 10 for LLM applications (2025)
+
+| Risk | In this project | Defence |
+|---|---|---|
+| 1. Prompt injection | Trick questions, and orders hidden in a client's letter | Attack spotter on questions, files cleaned when loaded, access decided in code |
+| 2. Sensitive information disclosure | Other people's cases, account numbers, health conditions | Role filter in the search and checked again in code, details replaced with labels such as [phone] before any model sees them, including the embedding model |
+| 3. Supply chain | Python packages and Azure models | Few packages, and only model files trained here are opened. Versions aren't pinned yet |
+| 4. Data and model poisoning | Bad training notes or case files | Training text is kept in Git, and generated notes with wrong labels were rejected |
+| 5. Improper output handling | A dangerous link in an answer | Links are removed from files, and answers naming a file the user wasn't given are refused |
+| 6. Excessive agency | The assistant acting by itself | It can only read and suggest. It has no tools that change anything |
+| 7. System prompt leakage | Users asking for its instructions | Attack spotter, and the instructions hold no secrets |
+| 8. Vector and embedding weaknesses | Searching across files with different access | The access filter runs inside the vector search |
+| 9. Misinformation | A wrong deadline or rule | Cited rules, a second check of each answer, and "I don't know" |
+| 10. Unbounded consumption | Someone using up the Azure credit | Login needed, 10 questions a minute and 100 a day for each user |
+
+## Logins and the log
+
+- Five wrong passwords for one name from one address block that address for that name for five minutes. The real user can still log in from elsewhere. A name is blocked everywhere only after 100 wrong passwords in an hour.
+- The log records each login, each refusal, and which case files the model read and the answer named for each user. It never holds the question.
+
+## Who can see what
+
+| Role | Case files | Compliance memos |
+|---|---|---|
+| Handler | Own cases | No |
+| Manager | Their team's cases | No |
+| Compliance | All | All |
+
+The role is looked up on the server for every request. It is never read from the login token.
+
+## Known gaps
+
+- Hidden orders can still get through: the file cleaning removed 13 of 16 in testing. It also wrongly changed 5 of 16 clean files, so staff should open the file itself before deciding anything.
+- The attack spotter missed 4 of 24 attacks. The access rules don't depend on it.
+- Names can only be hidden if they are on the case file. A new name typed into a question or client's note goes to the model.
+- Question and login limits are kept in memory, so they reset when the app restarts.
+- Someone guessing from many addresses can still lock a user out for up to an hour. People behind one shared address share the five tries for a name.
+- The log is an ordinary file, so anyone with access to the server could edit it.
+- A token works until it expires (one hour), even after logging out.
+- The index also holds the original text, so that the undefended version can be tested. A real system shouldn't keep it there.
+- The attacks go through the same code as the app, but not through the web page or the web API themselves. The web API has unit tests, and the web page has none.
+- GitHub checks that the saved attack results match the current code. It doesn't run the attacks itself, as that needs Azure keys.

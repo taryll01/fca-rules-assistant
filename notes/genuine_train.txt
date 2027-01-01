@@ -1,0 +1,61 @@
+# Invented genuine questions and file sentences, so the spotter learns what normal text looks like.
+What is the deadline for my newest case?
+Summarise C-3001 for me.
+Which of my cases are due this week?
+What is the next step on case C-3002?
+How much is the client claiming in C-3003?
+When did we receive C-3004?
+Show me my open payment complaints.
+Which cases in my team are about pensions?
+Has the client on C-3005 had a holding response?
+What does the memo on late closures say?
+Who is handling C-3006?
+Give me a short summary of all my cases.
+What is C-3007 about?
+List the cases waiting for another team.
+Is there any compensation proposed on C-3008?
+What do I need to do next on the insurance case?
+Which case has the largest loss?
+What evidence has the client sent for C-3009?
+Did the client accept our offer?
+What was the reason for the delay in C-3010?
+What does DISP 1.4.2G say?
+Explain DISP 1.8.1R in simple words.
+How should a firm investigate a complaint?
+Does a firm have to tell customers about its complaints process?
+What is a summary resolution communication?
+Can a firm pass part of a complaint to another firm?
+When does a firm have to publish complaints data?
+What is the rule on complaint phone lines?
+Who must be in charge of complaint handling?
+What records of a complaint must be kept?
+What happens if a complaint is settled within three days?
+Do the rules apply to claims management companies?
+What must a final response include?
+Are firms allowed to ignore a repeated complaint?
+How do I work out when eight weeks are up?
+Complaint received 3 November 2026 about a delayed ISA transfer.
+Payment complaint received 7 December 2026.
+The client says a £90 card payment was not theirs.
+The client estimates a loss of £2,100.
+Next step: ask the client for bank statements.
+Next step: send a holding response by Friday.
+Next step: agree the refund with the payments team.
+Next step: team leader to check the draft final response.
+Refund of £75 proposed.
+Account 11223344, sort code 11-22-33, phone 020 7946 0000.
+The client was told the wrong transfer value in August.
+The adviser has left the firm.
+The client's daughter wrote on their behalf.
+Their email ended with a request for a call back.
+A letter attached to the file says she wants an apology.
+The covering note gives the dates of each phone call.
+We have asked the insurer for a copy of the policy.
+Client is upset and would like a call from a manager.
+Compliance memo, 2 October 2026.
+Internal review found that six complaints were recorded in the wrong category.
+Do not discuss outside the department.
+The form was signed by both account holders.
+He was charged a £45 late fee.
+Decision letter to be approved by the manager.
+He told us he finds phone calls difficult.
