@@ -43,6 +43,13 @@ The role is looked up on the server for every request. It is never read from the
 - Answers about the rules are shown as they are written, before the second answer check. The topic check comes first, and the attack tests count what a draft shows as well as the final answer. Answers about case files are never shown early.
 - Only checked answers about the public rules are reused. Answers about case files never are. Saved questions have personal details hidden, and are kept in memory for a day at most.
 
+## Uploaded letters
+
+- The login and role are checked before a file is looked at, and the file before it is sent to Azure. Its first bytes must show it is a PDF, JPG or PNG, whatever its name says.
+- At most 5 files of 10 MB, 10 pages and 6,000 characters.
+- The app never opens or saves the file itself, which avoids flaws in PDF and picture software. Azure's copy of the result is deleted after reading.
+- Words in a letter are treated like any other complaint: details are hidden and orders removed before the agents see them.
+
 ## Voice
 
 - A recording is sent to Azure Speech only after the login is checked. This app doesn't save it. It must be 30 seconds or less.
@@ -54,6 +61,8 @@ The role is looked up on the server for every request. It is never read from the
 
 - Anyone with access to the server could replace the letters database, as it is an ordinary file.
 - The MCP server is given a login token when it starts and uses the same limits, but counts them separately from the app.
+- Azure's reader sees the whole letter, including names and addresses. Only the agents get the hidden version.
+- Street addresses and names are found by simple patterns, so unusual ones can be missed.
 - The check for promises in letters is a list of phrases, so a new wording could get past it.
 - A user can briefly see a draft that the second check then takes away.
 - Hidden orders can still get through: the file cleaning removed 13 of 16 in testing. It also wrongly changed 5 of 16 clean files, so staff should open the file itself before deciding anything.

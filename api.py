@@ -2,12 +2,14 @@
 from datetime import date
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from openai import RateLimitError
 from pydantic import BaseModel, Field
 
 import service
 from auth import NotAllowed
+from reader import MOST_BYTES, ReadError
 
 app = FastAPI(title="FCA Complaints Assistant")
 bearer = HTTPBearer()
@@ -23,8 +25,9 @@ class Question(BaseModel):
 
 
 class Complaint(BaseModel):
-    text: str = Field(min_length=10, max_length=3000)
+    text: str = Field(min_length=10, max_length=6000)
     received: date
+    client_name: str = Field(default="", max_length=100)
 
 
 class Decision(BaseModel):
@@ -43,6 +46,8 @@ def call(action, *args):
         return action(*args)
     except NotAllowed as error:
         raise HTTPException(429 if "limit" in str(error) or "many" in str(error) else 401, str(error))
+    except ReadError as error:
+        raise HTTPException(422, str(error))
     except RateLimitError:
         raise HTTPException(503, "Too many questions at once. Please try again in a minute.")
 
@@ -69,10 +74,21 @@ def ask_case(body: Question, login: HTTPAuthorizationCredentials = Depends(beare
     return Answer(answer=call(service.ask_case, login.credentials, body.question))
 
 
+@app.post("/read-letter")
+async def read_letter(request: Request, login: HTTPAuthorizationCredentials = Depends(bearer)):
+    """Send one PDF, JPG or PNG as the request body. Check the text it returns, then send it to /letters."""
+    file = bytearray()
+    async for piece in request.stream():
+        file += piece
+        if len(file) > MOST_BYTES:  # stop early, so a huge upload can't fill the memory
+            raise HTTPException(413, "That file is too big. The limit is 10 MB.")
+    return await run_in_threadpool(call, service.read_letter, login.credentials, [bytes(file)])
+
+
 @app.post("/letters")
 def prepare_letter(body: Complaint, login: HTTPAuthorizationCredentials = Depends(bearer)):
     """The agents draft a first letter. It takes about 15 seconds, then waits for someone else to approve it."""
-    return {"id": call(service.prepare_letter, login.credentials, body.text, body.received)}
+    return {"id": call(service.prepare_letter, login.credentials, body.text, body.received, body.client_name)}
 
 
 @app.get("/letters")

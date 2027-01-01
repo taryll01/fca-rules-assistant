@@ -9,6 +9,7 @@ import answer
 import auth
 import cases
 import notes
+import reader
 import reviews
 import voice
 from cache import AnswerCache
@@ -91,13 +92,24 @@ def sort_note(token, note, received=None):
     return notes.sort_note(hide_personal(note), received)
 
 
-def prepare_letter(token, text, received):
-    """Three agents sort a complaint, check the rules and draft the first letter. It then waits for a person."""
+def read_letter(token, files):
+    """Read a paper letter. Staff check the text before it goes any further."""
+    user = check_user(token)  # before anything is sent to Azure
+    if user["role"] == "compliance":
+        raise auth.NotAllowed("Compliance can review letters but not submit complaints.")
+    found = reader.read_letter(files)
+    log(user["name"], "paper letter read", pages=found["pages"])
+    return found
+
+
+def prepare_letter(token, text, received, name=""):
+    """Three agents sort a complaint, check the rules and draft the first letter. It then waits for a person.
+    The client's name, if given, is hidden from the text and not saved."""
     import agents  # only loaded when used, so the other pages and the MCP server start quickly
     user = check_user(token)
     if user["role"] == "compliance":
         raise auth.NotAllowed("Compliance can review letters but not submit complaints.")
-    number = reviews.save(user, agents.run(text, received, token))
+    number = reviews.save(user, agents.run(text, received, token, [name.strip()] if len(name.strip()) > 1 else []))
     log(user["name"], "letter prepared", complaint=number)
     return number
 

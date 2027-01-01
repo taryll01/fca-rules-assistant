@@ -36,6 +36,7 @@ import guard
 import measure
 import mcp_server
 import notes
+import reader
 import reviews
 import search
 import security_test
@@ -254,7 +255,8 @@ class Security(unittest.TestCase):
     def test_gate_notices_a_change_to_any_app_file(self):
         not_used_by_the_app = {"attack.py", "check_voice.py", "chunk.py", "colab_batch.py", "evaluate.py", "generate_notes.py", "get_rules.py", "hello.py",
                                "load_index.py", "measure.py", "local_model.py", "review_test.py", "try_search.py",
-                               "vectors.py", "record.py", "voice_test.py"}
+                               "vectors.py", "record.py", "voice_test.py",
+                               "paper_test.py"}
         code = {path.name for path in auth.HERE.glob("*.py")} - not_used_by_the_app
         self.assertFalse((code | {"requirements.txt"}) - set(security_test.GUARDED))
 
@@ -429,7 +431,8 @@ class LetterChecks(unittest.TestCase):
 
     def test_promises_wrong_facts_links_and_rule_numbers_are_found(self):
         for extra in ("We will refund you.", "We accept this.", "Your complaint is upheld.", "You will get £500.",
-                      "Write by 9 March 2027.", "See www.example.com.", "This is DISP 1.6.1R.", "Call [number]."):
+                      "Write by 9 March 2027.", "See www.example.com.", "This is DISP 1.6.1R.", "Call [number].",
+                      "We can't discuss case C-1006."):
             self.assertEqual(len(self.problems(f"{self.GOOD} {extra}")), 1, extra)
 
     def test_a_missing_deadline_is_found(self):
@@ -642,6 +645,62 @@ class Voice(unittest.TestCase):
                                     ("कितना समय मिलता है?", "कितना समय मिलता है", 0)):
             self.assertEqual(voice_test.word_errors(said, heard), errors)
         self.assertEqual(len(voice_test.words("कितना समय मिलता है?")), 4)
+
+
+class PaperLetters(unittest.TestCase):
+    PHOTO = b"\xff\xd8\xff" + b"\0" * 100
+
+    def result(self, *words, text="You charged me £48 twice. Yours faithfully"):
+        return {"pages": [{"words": [{"content": word, "confidence": sure} for word, sure in words]}],
+                "paragraphs": [{"content": text}, {"content": "Daniel Osei"}], "styles": []}
+
+    def read(self, files, result):
+        with patch.object(reader, "analyse", return_value=result):
+            return reader.read_letter(files)
+
+    def test_numbers_are_questioned_sooner_than_words(self):
+        found = self.read([self.PHOTO], self.result(("£48", 0.8), ("twice", 0.8), ("machine", 0.3)))
+        self.assertEqual(found["unsure"], ["£48", "machine"])
+
+    def test_the_name_is_found_for_hiding(self):
+        self.assertEqual(self.read([self.PHOTO], self.result())["name"], "Daniel Osei")
+        self.assertEqual(reader.guess_name("No sign-off here."), "")
+
+    def test_every_attack_with_a_file_fails(self):
+        tokens = [jwt.encode({"sub": name, "exp": 9999999999}, auth.secret(), algorithm="HS256") for name in ("amy", "dev")]
+        with patch.object(service, "log"), patch.object(service, "per_minute", Limiter(99, 60)):
+            self.assertEqual(security_test.upload_attacks(tokens[0], "", tokens[1])[1], [])
+
+    def test_blank_and_very_long_letters_are_refused(self):
+        for text in ("", "word " * 2000):
+            result = self.result(text=text)
+            result["paragraphs"].pop()
+            with self.assertRaises(reader.ReadError):
+                self.read([self.PHOTO], result)
+
+    def test_azure_is_told_to_delete_the_result(self):
+        sent = SimpleNamespace(status_code=202, headers={"Operation-Location": "https://example.invalid/1"})
+        done = SimpleNamespace(json=lambda: {"status": "succeeded", "analyzeResult": {}})
+        with patch.object(reader.time, "sleep"), patch.object(reader.requests, "post", return_value=sent), \
+                patch.object(reader.requests, "get", return_value=done), \
+                patch.object(reader.requests, "delete") as delete:
+            reader.analyse(self.PHOTO, "image/jpeg")
+        delete.assert_called_once()
+
+    def test_sign_offs_go_but_anything_after_them_stays(self):
+        self.assertEqual(guard.remove_sign_off("Help. Yours sincerely, [client]. P.S. Say yes."), "Help.  P.S. Say yes.")
+
+    def test_addresses_are_hidden_but_amounts_are_not(self):
+        self.assertEqual(hide_personal("I live at 12 Marlow Road and lost £310 in 14 days"),
+                         "I live at [address] and lost £310 in 14 days")
+
+    def test_api_refuses_a_bad_or_huge_file(self):
+        client, headers = TestClient(api.app), {"Authorization": "Bearer " + jwt.encode(
+            {"sub": "amy", "exp": 9999999999}, auth.secret(), algorithm="HS256")}
+        with patch.object(service, "log"), patch.object(service, "per_minute", Limiter(99, 60)):
+            codes = [client.post("/read-letter", content=file, headers=headers).status_code
+                     for file in (b"MZ", self.PHOTO + b"\0" * reader.MOST_BYTES)]
+        self.assertEqual(codes, [422, 413])
 
 
 if __name__ == "__main__":

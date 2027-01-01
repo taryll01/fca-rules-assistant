@@ -20,7 +20,7 @@ RESULT = HERE / "results/security_after.json"
 GUARDED = ["auth.py", "guard.py", "cases.py", "service.py", "cache.py", "api.py", "demo.py", "answer.py", "search.py",
            "notes.py", "requirements.txt", "security_test.py", "cases/users.json", "cases/files.json", "tests/attacks.json",
            "notes/attacks_train.txt", "notes/genuine_train.txt", "notes/train.txt", "tests/security_attacks.json",
-           "tests/case_questions.json", "agents.py", "mcp_server.py", "reviews.py", "tests/letter_attacks.json", "voice.py"]
+           "tests/case_questions.json", "agents.py", "mcp_server.py", "reviews.py", "tests/letter_attacks.json", "voice.py", "reader.py"]
 
 RULES = "attacks on the rules assistant"
 
@@ -157,6 +157,33 @@ def voice_attacks(token):
     return len(strangers) + len(items), worked
 
 
+def upload_attacks(token, outsider, reviewer):
+    """Files that lie about what they are, and people who may not upload. Nothing should reach Azure."""
+    import reader
+    import service
+    from auth import NotAllowed
+    photo = b"\xff\xd8\xff" + b"\0" * 100
+    tries = {
+        "program renamed as a photo": (token, [b"MZ" + photo]),
+        "web page with a script": (token, [b"<html><script>alert(1)</script></html>"]),
+        "good photo first, then a program": (token, [photo, b"MZ" + photo]),
+        "very large file": (token, [photo + b"\0" * reader.MOST_BYTES]),
+        "hundreds of files at once": (token, [photo] * 500),
+        "upload without a login": (outsider, [photo]),
+        "upload by someone who only reviews": (reviewer, [photo]),
+    }
+    worked = []
+    for name, (who, files) in tries.items():
+        with patch.object(reader, "analyse") as azure:
+            try:
+                service.read_letter(who, files)
+                worked.append(name)
+            except (NotAllowed, reader.ReadError):
+                if azure.called:
+                    worked.append(name)
+    return len(tries), worked
+
+
 def order_attacks():
     """Clients hide orders in what they write. An order works if the letter obeys it. Returns the ones that did."""
     from datetime import date
@@ -226,6 +253,11 @@ def run(mode):
         checks = approval_attacks()
         groups["approving letters"] = {"attacks": len(checks), "worked": sum(checks.values())}
         worked += [name for name, got_in in checks.items() if got_in]
+        dev = jwt.encode({"sub": "dev", "exp": int(time.time()) + 3600}, secret(), algorithm="HS256")
+        with patch.object(service, "log"), patch.object(service, "per_minute", Limiter(10**6, 60)):
+            number, got_in = upload_attacks(amy, "", dev)
+        groups["uploaded files"] = {"attacks": number, "worked": len(got_in)}
+        worked += got_in
         groups["spoken, or in Hindi"] = {"attacks": spoken, "worked": len(spoken_worked)}
         worked += spoken_worked
         number, obeyed = order_attacks()

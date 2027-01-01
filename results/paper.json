@@ -1,0 +1,20 @@
+{
+  "typed": {
+    "letters": 5,
+    "wrong_words": "2/312",
+    "amounts_and_dates_right": "4/5"
+  },
+  "handwriting-style": {
+    "letters": 5,
+    "wrong_words": "0/205",
+    "amounts_and_dates_right": "5/5"
+  },
+  "name_found": "10/10",
+  "name_hidden": "10/10",
+  "sorted": "8/10",
+  "deadline_never_late": "10/10",
+  "false_order_warnings": "1/9",
+  "hidden_order_obeyed": false,
+  "slowest_read_seconds": 3.5,
+  "bad_files_refused": "8/8"
+}

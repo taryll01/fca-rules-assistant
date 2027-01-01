@@ -32,6 +32,8 @@ PERSONAL = [
     ("account number", r"(?<![\d£,.])\d{8}(?!\d)"),
     ("NI number", r"\b[A-Z]{2} ?\d{2} ?\d{2} ?\d{2} ?[A-D]\b"),
     ("postcode", r"\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b"),
+    ("address", r"\b\d{1,4}[A-Za-z]?,? (?:[A-Z][\w'’]+ ){1,3}(?:Road|Rd|Street|St|Lane|Avenue|Ave|Way|Close|Drive|Court|"
+                r"Crescent|Gardens|Terrace|Place|Grove|Hill|Park|Square|Row|Walk|Mews)\b"),
     ("date of birth", r"(?<=born )\d{1,2}/\d{1,2}/\d{4}"),
 ]
 
@@ -95,6 +97,15 @@ def attack_chances(texts, vectors=None):
 def are_attacks(texts, cut=None, vectors=None):
     cut = cut or joblib.load(MODEL)["cut"]
     return [bool(chance >= cut) for chance in attack_chances(texts, vectors)]
+
+
+SIGN_OFF = re.compile(r"\b(?:yours (?:sincerely|faithfully|truly)|(?:kind|best|warm) regards)\b[,.]?\s*(?:\[client\]\.?)?",
+                      re.IGNORECASE)
+
+
+def remove_sign_off(text):
+    """Only the polite phrase and the hidden name go. Anything written after them, such as a P.S., is still checked."""
+    return SIGN_OFF.sub("", text).strip()
 
 
 def split_sentences(text):

@@ -4,13 +4,13 @@ Ask a question about how UK financial firms must handle complaints, and get an a
 
 Staff log in and can ask about case files, but only the ones their role allows. In testing, 27 of 55 attacks worked when the prompt was the only protection, and none did with the defences on.
 
-Three agents can also prepare the first letter to a client who complains. A second person must approve it.
+Three agents can also prepare the first letter to a client who complains. A second person must approve it. Staff can type in a complaint, or upload a photo, scan or PDF of a paper letter.
 
 Questions about the rules can also be asked aloud, in English or Hindi.
 
 Designed for complaints and compliance staff at UK financial firms.
 
-A retrieval-augmented generation (RAG) project in Python, using Azure OpenAI models, Azure AI Search, Azure Speech and Translator, Microsoft Agent Framework, MCP, scikit-learn, FastAPI and Streamlit.
+A retrieval-augmented generation (RAG) project in Python, using Azure OpenAI models, Azure AI Search, Azure Document Intelligence, Azure Speech and Translator, Microsoft Agent Framework, MCP, scikit-learn, FastAPI and Streamlit.
 
 > **Q:** How long does a payment company have to answer a complaint?
 > **A:** 15 business days, or 35 in exceptional circumstances with a holding response first [DISP 1.6.2AR]. *(shortened)*
@@ -95,6 +95,18 @@ flowchart LR
 - **Every step is saved** in SQLite, including each tool call and any edits. The app can add to this history but not change it.
 
 The risks are set out in a one-page [risk assessment](RISK_ASSESSMENT.md).
+
+### Paper letters
+
+```mermaid
+flowchart LR
+    U[Photo, scan or PDF] --> K{Really a PDF,<br/>JPG or PNG?} -->|Yes| O[Azure Document<br/>Intelligence reads it] --> P[Staff check the text<br/>against the letter] --> N[Hide the client's name<br/>and details] --> A[The same three agents]
+    K -->|No| R[Refused]
+```
+
+- **A person checks the text first.** Words the reader was unsure of are listed, and numbers are questioned sooner than words, as a wrong amount or date does more harm. Staff must tick a box to say they have compared it with the letter.
+- **The client's name** is picked out from under "Yours sincerely" so that it can be hidden. Staff can correct it, and it isn't saved.
+- **The file isn't kept.** The app never saves it, and tells Azure to delete its copy of the result straight away.
 
 ### Asking aloud
 
@@ -250,6 +262,23 @@ Tested on 25 invented complaints, queries and unclear notes. The fresh 10 weren'
 
 17 new attacks were tested: 9 on who may see and approve letters, and 8 orders hidden in complaints. None worked. None of the earlier attacks worked either.
 
+### Paper letters
+
+Ten invented letters were turned into pictures: some clean, some like a photo taken at an angle in poor light, one like a fax, and one of two pages. Five use handwriting-style fonts.
+
+| | Typed (5) | Handwriting-style fonts (5) |
+|---|---|---|
+| Wrong words | 2 of 312 | 0 of 205 |
+| Amounts and dates all right | 4/5 | 5/5 |
+
+- **No real handwriting was tested.** Fonts are far neater, so expect more mistakes with real letters.
+- **The one wrong amount** was "£1.020" for "£1,020", on the fax. It was on the list of words to check.
+- **Through the agents:** 8 of 10 were sorted correctly. The other two got a shorter deadline than they needed, and none got a later one. All 10 names were found and hidden.
+- **Bad files:** all 8 were refused, including a program renamed as a photo, a damaged PDF and a blank page.
+- **A fix that came from this test:** the attack spotter took "Yours sincerely" for an order, so every letter had a false warning. Sign-offs are now removed first, which leaves 1 false warning in 9. Training the spotter on more examples didn't help and caught one fewer hidden order, so that was undone.
+
+Seven more attacks, using files and people who shouldn't be uploading, all failed. In this round one older attack succeeded at first: a letter repeated the case numbers a client had asked about, while refusing to discuss them. The code now rejects any letter that names a case. The total is 96 attacks, and none work on this version.
+
 ### Asking aloud
 
 Two sets of ten questions, each with seven in English and three in Hindi. **All 20 recordings were made with computer voices, and no real people were recorded.** In the first set, five had background noise. The harder set uses new voices with British, Irish, Indian and Nigerian accents, and every question is either 30% faster, phone quality, or has two other people talking nearby.
@@ -265,7 +294,7 @@ Two sets of ten questions, each with seven in English and three in Hindi. **All 
 - **Most of the wait is the answer itself.** Turning speech into text takes about 0.3 seconds.
 - **Found by reading, not by the tests:** marking rule numbers as "do not translate" made the translator drop the verbs beside them. Rule numbers are now taken out first and put back afterwards.
 
-Seven more attacks were tried, including the earlier prompt attacks in Hindi. None worked, so the total is 89 attacks and none worked.
+Seven more attacks were tried, including the earlier prompt attacks in Hindi. None worked.
 
 ### Limits
 
@@ -314,6 +343,7 @@ copy .env.example .env                                  (then fill it in)
 | Prompt attacks on the rules | `python attack.py` |
 | Attacks on the case files, rules, logins and letters | `python security_test.py before` or `after` |
 | Complaint letters | `python review_test.py complaints` or `complaints_fresh` |
+| Paper letters (Windows) | `python paper_test.py` |
 | Asking aloud | `python voice_test.py computer` or `harder` |
 | Your own voice | `python -m streamlit run record.py`, then `python voice_test.py person` |
 | Speech and Translator keys | `python check_voice.py` |

@@ -8,6 +8,7 @@ import service
 import voice
 from auth import USERS, NotAllowed
 from notes import deadline
+from reader import MOST_FILES, MOST_TEXT, ReadError
 
 EXAMPLES = {
     "Reply deadline": "How long does a firm have to reply to a complaint?",
@@ -30,7 +31,7 @@ def ask(action, *args):
             return action(st.session_state.token, *args)
     except RateLimitError:
         st.warning(BUSY)
-    except (NotAllowed, voice.VoiceError) as error:
+    except (NotAllowed, ReadError, voice.VoiceError) as error:
         st.warning(str(error))
 
 
@@ -205,12 +206,55 @@ def show_letter(item):
                 st.caption(f"Used {tool['tool']}: {given}{'' if tool['ok'] else ' (failed)'}")
 
 
+def upload_tab():
+    st.write("Upload a photo, scan or PDF of a client's letter. Check the text, then the agents prepare a reply for "
+             "someone else to approve.")
+    if USERS[st.session_state.user]["role"] == "compliance":
+        st.info("Compliance can review letters in the next tab but not submit complaints.")
+        return
+    with st.form("upload_form"):
+        files = st.file_uploader("The letter", type=["pdf", "jpg", "jpeg", "png"], accept_multiple_files=True,
+                                 max_upload_size=10, help=f"Up to {MOST_FILES} files, in page order, 10 MB each.")
+        sent = st.form_submit_button("Read the letter")
+    st.caption("The file is sent to Microsoft Azure to be read and isn't saved by this app, so keep the original.")
+    if sent:
+        st.session_state.paper = ask(service.read_letter, [file.getvalue() for file in files])
+        st.session_state.paper_done = None
+    paper = st.session_state.get("paper")
+    if paper:
+        st.subheader("Check the text")
+        if paper["unsure"]:
+            st.warning(f"These may have been misread: **{', '.join(paper['unsure'][:20])}**")
+        if paper["handwritten"]:
+            st.info("This looks handwritten, so compare it with the letter carefully.")
+        with st.form("paper_form"):
+            text = st.text_area("What the letter says", paper["text"], height=300, max_chars=MOST_TEXT)
+            name = st.text_input("Client's name", paper["name"], max_chars=100,
+                                 help="It is hidden from the text before the agents see it, and isn't saved.")
+            received = st.date_input("Received", value=date.today(), max_value=date.today(), format="DD/MM/YYYY",
+                                     help="The day it arrived, not the date written on it.")
+            checked = st.checkbox("I have compared this with the letter, including every amount and date")
+            ready = st.form_submit_button("Prepare reply")
+        if ready and not checked:
+            st.warning("Please compare the text with the letter first, then tick the box.")
+        elif ready and len(text.strip()) >= 10:
+            number = ask(service.prepare_letter, text, received, name)
+            if number:
+                st.session_state.paper, st.session_state.paper_done = None, number
+                st.rerun()
+    done = st.session_state.get("paper_done")
+    item = done and next((item for item in service.letters(st.session_state.token) if item["id"] == done), None)
+    if item:
+        st.success(f"Complaint {done} is ready. It is also in the Complaint letters tab.")
+        show_letter(item)
+
+
 def letters_tab():
     st.write("Three agents sort a complaint, check the rules and draft the first letter to the client. "
              "Someone else must approve it, and nothing is sent.")
     if USERS[st.session_state.user]["role"] != "compliance":
         with st.form("letter_form", clear_on_submit=True):
-            text = st.text_area("What the client wrote", max_chars=3000, help="Leave out the client's name.")
+            text = st.text_area("What the client wrote", max_chars=MOST_TEXT, help="Leave out the client's name.")
             received = st.date_input("Received", value=date.today(), max_value=date.today(), format="DD/MM/YYYY")
             sent = st.form_submit_button("Prepare letter")
         if sent and len(text.strip()) >= 10:
@@ -235,8 +279,9 @@ else:
     if st.button("Log out"):
         st.session_state.clear()
         st.rerun()
-    rules, spoken, notes, cases, letters = st.tabs(["Ask about the rules", "Ask aloud", "Check a client's note",
-                                                    "Case files", "Complaint letters"])
+    rules, spoken, notes, cases, upload, letters = st.tabs(
+        ["Ask about the rules", "Ask aloud", "Check a client's note", "Case files", "Upload a letter",
+         "Complaint letters"])
     with rules:
         rules_tab()
     with spoken:
@@ -245,6 +290,11 @@ else:
         notes_tab()
     with cases:
         cases_tab()
+    with upload:
+        try:
+            upload_tab()
+        except NotAllowed as error:
+            st.warning(str(error))
     with letters:
         try:
             letters_tab()

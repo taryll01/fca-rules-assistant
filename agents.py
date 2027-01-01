@@ -23,8 +23,8 @@ from openai import AsyncOpenAI, RateLimitError
 from pydantic import BaseModel, Field
 
 from answer import cited_rules
-from cases import clean_file
-from guard import REMOVED, hide_personal
+from cases import CASE_NUMBER, clean_file
+from guard import REMOVED, hide_personal, remove_sign_off
 from notes import add_business_days, deadline, sort_note
 
 HERE = Path(__file__).parent
@@ -114,6 +114,8 @@ def letter_problems(body, complaint, must_have=(), allowed=()):
             problems.append(f"It gives an amount that isn't in the complaint: {amount}.")
     if re.search(r"https?://|www\.|@|\[|\]", body):
         problems.append("It contains a link, an email address or a gap in square brackets.")
+    if CASE_NUMBER.search(body):
+        problems.append("It names a case file, which a client should never see, even to say we can't discuss it.")
     if re.search(r"\bDISP\b", body):
         problems.append("It names a rule, which means little to a client.")
     if not 20 <= len(body.split()) <= 220:
@@ -239,10 +241,10 @@ async def with_retries(action, *args):
     return await asyncio.to_thread(action, *args)
 
 
-async def prepare(text, received, token, tools=None):
+async def prepare(text, received, token, tools=None, names=()):
     """Run all three. Whatever goes wrong, the result says so and a person takes over."""
     start, tokens = time.perf_counter(), Tokens()
-    hidden = hide_personal(text)
+    hidden = hide_personal(text, names)
     result = {"text": hidden, "received": received, "label": None, "due": None, "rule": None, "letter": "",
               "warnings": [], "problems": [], "steps": [], "rules": []}
 
@@ -252,7 +254,7 @@ async def prepare(text, received, token, tools=None):
     stage, client = "clean", make_client()
     chat = make_chat(client)
     try:
-        complaint = await with_retries(clean_file, hidden)
+        complaint = await with_retries(clean_file, " ".join(remove_sign_off(hidden).split()))
         if REMOVED in complaint:
             result["warnings"].append("Something in this complaint looked like an order to the assistant. "
                                       "The agents didn't see it, so read the original.")
@@ -306,8 +308,8 @@ async def prepare(text, received, token, tools=None):
     return result
 
 
-def run(text, received, token):
-    return asyncio.run(prepare(text, received, token))
+def run(text, received, token, names=()):
+    return asyncio.run(prepare(text, received, token, names=names))
 
 
 if __name__ == "__main__":
